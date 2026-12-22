@@ -13,6 +13,11 @@ Melhor no PC, com teclado e mouse.
 - **WASD** anda · **mouse** mira · **clique** atira / soca
 - **Botão direito ou Q** arremessa a arma (atordoa e faz o inimigo largar a dele)
 - **E** pega arma/garrafa do chão · **espaço** pula · **R** recomeça a página
+- **I** abre o tablet: **desenha tua arma** com o mouse e ela vira realidade
+  na tua mão, com **um tiro só**. O formato manda: comprida = tiro rápido que
+  perfura, alta = espalhada com vários projéteis, muita tinta = dano maior
+  (vale contra o chefão). Depois de desenhar, tua tinta leva 15s de tempo de
+  jogo pra secar antes do próximo desenho
 - **F** (ou botão do meio) usa a **borracha**: apaga o inimigo na mira ou as
   balas vindo pra você. Começa cada página com 1 carga, tem 1 borracha
   pegável por página, máximo 3. Inimigo apagado não larga a arma
@@ -43,4 +48,4 @@ Melhor no PC, com teclado e mouse.
 - `index.html` — o jogo inteiro (Three.js via CDN, sem build)
 - `CONCEITO.md` — conceito, direção de arte e caminho de desenvolvimento
 - `conceitos/` — 4 imagens de conceito
-- `testes/node-testes.js` — `node testes/node-testes.js` (38 testes de lógica)
+- `testes/node-testes.js` — `node testes/node-testes.js` (46 testes de lógica)

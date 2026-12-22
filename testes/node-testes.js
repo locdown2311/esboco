@@ -218,5 +218,31 @@ ok(E.estado==='chefaoMorrendo','sem tinta, a mão cai');
 quadros(120);
 ok(E.estado==='venceu','matar o chefão fecha o caderno');
 
+/* desenha tua arma: stats pelo formato, um tiro, recarga de tinta */
+const linhaLonga=[];for(let i=0;i<=40;i++)linhaLonga.push([60+i*13,200+Math.sin(i)*8]);
+const sFuzil=E.statsDoDesenho(linhaLonga);
+ok(sFuzil&&sFuzil.perfura===2&&sFuzil.projeteis===1,
+  'desenho comprido vira fuzil que perfura ('+(sFuzil&&sFuzil.nome)+')');
+const bloco=[];for(let y=0;y<8;y++)for(let i=0;i<=20;i++)
+  bloco.push([150+i*16,60+y*42]);
+const sTrabuco=E.statsDoDesenho(bloco);
+ok(sTrabuco&&sTrabuco.projeteis>=5&&sTrabuco.dano>=2,
+  'desenho alto e cheio de tinta vira trabuco ('+(sTrabuco&&sTrabuco.nome)+
+  ', '+sTrabuco.projeteis+' projéteis, dano '+sTrabuco.dano+')');
+ok(E.statsDoDesenho([[0,0],[5,5]])===null,'rabisco pequeno não vira arma');
+E.irParaFase(1);quadros(5);
+E.abreTablet();
+ok(E.estado==='desenhando','tecla I abre o tablet e para o tempo');
+E.setPontosDesenho(linhaLonga);
+ok(E.confirmaDesenho()&&E.jogador.arma.tipo==='desenhada'&&
+  E.jogador.arma.municao===1,'arma desenhada vira realidade com 1 tiro');
+ok(E.recargaDesenho>0,'tinta entra em recarga depois de desenhar');
+E.abreTablet();
+ok(E.estado==='jogando','não desenha de novo com a tinta secando');
+const balasAntes2=E.balas.length;
+E.acaoJogador();
+ok(E.balas.length===balasAntes2+1&&E.jogador.arma.municao===0,
+  'arma desenhada dá o tiro único e acaba');
+
 console.log(passou+'/'+(passou+falhou)+' testes passando');
 process.exit(falhou?1:0);

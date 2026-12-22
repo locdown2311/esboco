@@ -34,6 +34,11 @@
     transform-origin:80% 90%;filter:drop-shadow(3px 4px 0 rgba(0,0,0,.12))}
   #mao svg{display:none;width:100%;height:auto}
   #mao svg.ativa{display:block}
+  #vm-desenhada{display:none;position:relative;width:100%;aspect-ratio:420/360}
+  #vm-desenhada.ativa{display:block}
+  #img-desenho{position:absolute;left:2%;top:6%;width:88%;transform:rotate(-9deg);
+    filter:drop-shadow(2px 3px 0 rgba(0,0,0,.15))}
+  #vm-desenhada svg{display:block;position:absolute;inset:0}
   #flash{position:fixed;right:clamp(185px,24vw,305px);bottom:clamp(195px,34vh,300px);width:110px;z-index:4;pointer-events:none;opacity:0}
   /* telas */
   .tela{position:fixed;inset:0;z-index:10;display:grid;place-content:center;text-align:center;
@@ -54,6 +59,24 @@
     30%{opacity:.95}100%{opacity:0;transform:translateX(45%) scaleY(.38)}}
   @keyframes apaga{0%{opacity:0;transform:translateX(-55%)}25%{opacity:1}
     70%{opacity:1}100%{opacity:0;transform:translateX(55%)}}
+  #tablet{position:fixed;inset:0;z-index:8;display:flex;align-items:center;
+    justify-content:center;background:rgba(40,38,32,.45)}
+  #tablet.escondida{display:none}
+  #prancheta{background:#f7f4ec;transform:rotate(-1deg);padding:18px 22px;
+    box-shadow:0 18px 50px rgba(0,0,0,.45);border:2px solid #222;
+    max-width:min(92vw,700px);text-align:center}
+  #prancheta h2{margin:0 0 4px;font-size:30px}
+  #prancheta p{margin:2px 0 10px;font-size:18px}
+  #folha-desenho{background:
+    repeating-linear-gradient(#f7f4ec,#f7f4ec 31px,#d8d2c2 32px);
+    border:2px solid #222;cursor:crosshair;touch-action:none;
+    width:min(84vw,640px);height:auto}
+  #stats-desenho{font-size:20px;min-height:28px;margin:8px 0}
+  #prancheta button{font-family:inherit;font-size:20px;background:#fff;
+    border:2px solid #222;padding:5px 16px;margin:0 5px;cursor:pointer;
+    transform:rotate(-.5deg)}
+  #prancheta button:hover{background:#222;color:#f7f4ec}
+  #btn-confirmar-desenho{color:#c8101e;border-color:#c8101e;font-weight:bold}
   #dano{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;
     background:radial-gradient(ellipse at center,transparent 40%,rgba(200,16,30,.55) 100%)}
 </style>
@@ -61,6 +84,16 @@
 <body>
 <canvas id="jogo"></canvas>
 <div id="papel"></div><div id="vinheta"></div><div id="dano"></div><div id="borracha"></div>
+<div id="tablet" class="escondida"><div id="prancheta">
+  <h2>desenha tua arma</h2>
+  <p>comprida = tiro rápido que perfura · alta = espalhada · muita tinta = dano<br>
+  ela só tem <b>um tiro</b>. faz valer.</p>
+  <canvas id="folha-desenho" width="640" height="400"></canvas>
+  <div id="stats-desenho">rabisca alguma coisa aí…</div>
+  <button id="btn-limpar-desenho">limpar</button>
+  <button id="btn-confirmar-desenho">virar realidade!</button>
+  <button id="btn-cancelar-desenho">cancelar</button>
+</div></div>
 
 <svg id="mira" viewBox="0 0 26 26"><path d="M13 2 L13 9 M13 17 L13 24 M2 13 L9 13 M17 13 L24 13"
   stroke="#1c1c1c" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
@@ -152,6 +185,16 @@
       <ellipse cx="342" cy="262" rx="14" ry="28" transform="rotate(-14 342 262)"/>
     </g>
   </svg>
+  <div id="vm-desenhada"><img id="img-desenho" alt="">
+    <svg viewBox="0 0 420 360">
+      <path d="M420 360 L318 360 L292 292 L356 252 L420 296 Z" fill="#191919"/>
+      <g fill="#1f1f1f" stroke="#000" stroke-width="3">
+        <ellipse cx="300" cy="252" rx="32" ry="16" transform="rotate(26 300 252)"/>
+        <ellipse cx="294" cy="278" rx="31" ry="16" transform="rotate(26 294 278)"/>
+        <ellipse cx="290" cy="304" rx="29" ry="15" transform="rotate(26 290 304)"/>
+        <ellipse cx="338" cy="250" rx="14" ry="30" transform="rotate(-18 338 250)"/>
+      </g>
+    </svg></div>
 </div>
 <svg id="flash" viewBox="0 0 120 120"><path d="M60 4 L70 42 L112 26 L80 56 L116 72 L76 74 L88 114 L60 82 L34 112 L44 72 L4 78 L40 56 L10 30 L50 44 Z"
   fill="#c8101e" opacity=".9"/></svg>
@@ -160,7 +203,7 @@
   <h1>ESBO<span class="vermelho">Ç</span>O</h1>
   <p>o tempo só anda quando você se mexe.<br>4 páginas: o beco, o escritório, o telhado e a mão do desenhista.</p>
   <p class="controles">WASD anda &nbsp;·&nbsp; mouse mira &nbsp;·&nbsp; clique atira / soca<br>
-  botão direito ou Q arremessa a arma &nbsp;·&nbsp; E pega &nbsp;·&nbsp; espaço pula &nbsp;·&nbsp; <b>F apaga com a borracha</b> &nbsp;·&nbsp; R recomeça a página &nbsp;·&nbsp; 1–4 troca de página</p>
+  botão direito ou Q arremessa a arma &nbsp;·&nbsp; E pega &nbsp;·&nbsp; espaço pula &nbsp;·&nbsp; <b>F apaga com a borracha</b> &nbsp;·&nbsp; <b>I desenha tua arma (1 tiro)</b><br>R recomeça a página &nbsp;·&nbsp; 1–4 troca de página</p>
   <p class="clique">— clique pra desenhar —</p>
 </div>
 <div class="tela escondida" id="tela-fim">
@@ -523,7 +566,9 @@ const jogador={pos:new THREE.Vector3(0,1.66,11.5),vel:new THREE.Vector3(),yaw:0,
 let estado='menu'; /* menu | jogando | morto | venceu */
 let escalaTempo=0.05,pulsoAcao=0,olharAcumulado=0;
 let mortes=0,totalInimigos=7,onda=0,tempoFase=0,tempoTotal=0,tentativas=1,tentativasTotal=1,faseAtual=1;
-let borrachas=1,borrachasInicio=1; /* cargas do poder, máx. 3 */
+let borrachas=1,borrachasInicio=1;
+let recargaDesenho=0,pontosDesenho=[],desenhoCanvas=null,desenhoStats=null,
+  nomeDesenho='arma desenhada'; /* cargas do poder, máx. 3 */
 let recuo=0,balanco=0,swayX=0,swayY=0;
 const teclas={};
 const inimigos=[],balas=[],pegaveis=[],particulas=[],arremessados=[],rastros=[];
@@ -533,9 +578,101 @@ function recado(texto,vermelho){
   r.className=vermelho?'vermelho':'';r.style.opacity=1;
   clearTimeout(recado._t);recado._t=setTimeout(()=>r.style.opacity=0,1600);
 }
+
+/* ---------- desenha tua arma (tecla I) ---------- */
+function statsDoDesenho(pontos){
+  if(pontos.length<12)return null;
+  let x1=1e9,x2=-1e9,y1=1e9,y2=-1e9,comprimento=0;
+  pontos.forEach((p,i)=>{
+    x1=Math.min(x1,p[0]);x2=Math.max(x2,p[0]);
+    y1=Math.min(y1,p[1]);y2=Math.max(y2,p[1]);
+    if(i)comprimento+=Math.hypot(p[0]-pontos[i-1][0],p[1]-pontos[i-1][1]);
+  });
+  const largura=x2-x1,altura=y2-y1;
+  if(Math.hypot(largura,altura)<70)return null;
+  const projeteis=clamp(Math.round(altura/62),1,7);
+  const dano=comprimento>2600?3:comprimento>1500?2:1;
+  const velocidade=Math.round(32+largura/640*34);
+  const perfura=largura>430?2:largura>300?1:0;
+  const nome=projeteis>=5?'trabuco de papel':perfura>=2?'fuzil rabiscado'
+    :dano>=3?'canhão de rabisco':largura<170?'pistola torta':'arma desenhada';
+  return {projeteis,dano,velocidade,perfura,nome,largura,altura,comprimento,
+    caixa:[x1,y1,x2,y2]};
+}
+function textoStats(s){
+  if(!s)return 'rabisca alguma coisa aí…';
+  return s.nome+': 1 tiro · '+s.projeteis+(s.projeteis>1?' projéteis':' projétil')
+    +' · dano '+s.dano+(s.perfura?' · perfura '+s.perfura:'')
+    +' · velocidade '+s.velocidade;
+}
+function abreTablet(){
+  if(estado!=='jogando')return;
+  if(recargaDesenho>0){recado('tua tinta ainda tá secando… ('+
+    Math.ceil(recargaDesenho)+'s de jogo)');return;}
+  estado='desenhando';pontosDesenho=[];
+  const folha=$('folha-desenho');
+  folha.getContext('2d').clearRect(0,0,folha.width,folha.height);
+  $('stats-desenho').textContent=textoStats(null);
+  $('tablet').classList.remove('escondida');
+  if(document.exitPointerLock)document.exitPointerLock();
+}
+function fechaTablet(voltar){
+  $('tablet').classList.add('escondida');
+  if(estado==='desenhando')estado='jogando';
+  if(voltar&&$('jogo').requestPointerLock)$('jogo').requestPointerLock();
+}
+function confirmaDesenho(){
+  const s=statsDoDesenho(pontosDesenho);
+  if(!s){$('stats-desenho').textContent='desenha maior, isso aí não vira arma.';
+    return false;}
+  const folha=$('folha-desenho'),[x1,y1,x2,y2]=s.caixa;
+  desenhoCanvas=document.createElement('canvas');
+  desenhoCanvas.width=Math.max(40,x2-x1+24);
+  desenhoCanvas.height=Math.max(40,y2-y1+24);
+  desenhoCanvas.getContext('2d').drawImage(folha,
+    Math.max(0,x1-12),Math.max(0,y1-12),desenhoCanvas.width,desenhoCanvas.height,
+    0,0,desenhoCanvas.width,desenhoCanvas.height);
+  desenhoStats=s;nomeDesenho=s.nome;
+  try{$('img-desenho').src=desenhoCanvas.toDataURL();}catch(e){}
+  if(jogador.arma.tipo!=='punho')
+    criaPegavel(jogador.arma.tipo,jogador.arma.municao,
+      jogador.pos.clone().add(new THREE.Vector3(0,-1.2,0)));
+  jogador.arma={tipo:'desenhada',municao:1};
+  recargaDesenho=15;
+  fechaTablet(true);atualizaHud();
+  recado(s.nome+' virou realidade. um tiro.');ruido(.18,2400,.3);
+  return true;
+}
+function ligaTablet(){
+  const folha=$('folha-desenho');let desenhando=false,ultimo=null;
+  const posicao=e=>{const r=folha.getBoundingClientRect();
+    return [(e.clientX-r.left)*folha.width/r.width,
+            (e.clientY-r.top)*folha.height/r.height];};
+  folha.addEventListener('pointerdown',e=>{desenhando=true;ultimo=posicao(e);
+    pontosDesenho.push(ultimo);
+    if(folha.setPointerCapture)folha.setPointerCapture(e.pointerId);});
+  folha.addEventListener('pointermove',e=>{
+    if(!desenhando)return;
+    const p=posicao(e),ctx=folha.getContext('2d');
+    ctx.strokeStyle='#161616';ctx.lineWidth=7;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(ultimo[0],ultimo[1]);ctx.lineTo(p[0],p[1]);
+    ctx.stroke();ultimo=p;pontosDesenho.push(p);
+    $('stats-desenho').textContent=textoStats(statsDoDesenho(pontosDesenho));
+  });
+  const solta=()=>{desenhando=false;};
+  folha.addEventListener('pointerup',solta);
+  folha.addEventListener('pointercancel',solta);
+  $('btn-limpar-desenho').addEventListener('click',()=>{
+    pontosDesenho=[];
+    folha.getContext('2d').clearRect(0,0,folha.width,folha.height);
+    $('stats-desenho').textContent=textoStats(null);});
+  $('btn-confirmar-desenho').addEventListener('click',confirmaDesenho);
+  $('btn-cancelar-desenho').addEventListener('click',()=>fechaTablet(true));
+}
+ligaTablet();
 function atualizaHud(){
   const a=jogador.arma;
-  const nome={pistola:'pistola',escopeta:'escopeta',garrafa:'garrafa',punho:'punho',katana:'katana'}[a.tipo];
+  const nome=a.tipo==='desenhada'?nomeDesenho:{pistola:'pistola',escopeta:'escopeta',garrafa:'garrafa',punho:'punho',katana:'katana'}[a.tipo];
   const mun=(a.tipo==='punho'||a.tipo==='katana')?'':a.tipo==='garrafa'?' ×1':' '+'|'.repeat(Math.max(0,a.municao));
   const restam=Math.max(0,totalInimigos-mortes);
   const linhaChefao=chefao&&chefao.vivo
@@ -543,10 +680,12 @@ function atualizaHud(){
       '░'.repeat(Math.max(0,chefao.hpMax-chefao.hp))+'</span>'
     :'<span class="vermelho">rabiscos: '+'●'.repeat(restam)+'</span>';
   $('hud').innerHTML=nome+mun+'<br>'+linhaChefao+
-    '<br>borracha [F]: '+'▭'.repeat(borrachas)+'▯'.repeat(3-borrachas);
+    '<br>borracha [F]: '+'▭'.repeat(borrachas)+'▯'.repeat(3-borrachas)+
+    '<br>desenhar arma [I]: '+(recargaDesenho>0
+      ?'tinta secando '+Math.ceil(recargaDesenho)+'s':'pronto');
   $('tempo').innerHTML='página '+faseAtual+'/'+FASES.length+' · '+FASES[faseAtual-1].nome+
     '<br>tentativa '+tentativas+' · '+tempoFase.toFixed(1).replace('.',',')+'s';
-  ['pistola','escopeta','punho','garrafa','katana'].forEach(t=>
+  ['pistola','escopeta','punho','garrafa','katana','desenhada'].forEach(t=>
     $('vm-'+t).classList.toggle('ativa',a.tipo===t));
 }
 
@@ -568,6 +707,15 @@ function modeloArma(tipo){
       new THREE.MeshLambertMaterial({color:0xf8f6ef}));g.add(corpo);
     const cinta=new THREE.Mesh(new THREE.BoxGeometry(.175,.125,.16),matPreto);
     cinta.position.z=.02;g.add(cinta);
+  }else if(tipo==='desenhada'){
+    if(desenhoCanvas){
+      const tex=new THREE.CanvasTexture(desenhoCanvas);
+      const folha=new THREE.Mesh(new THREE.PlaneGeometry(.85,
+        .85*desenhoCanvas.height/desenhoCanvas.width),
+        new THREE.MeshBasicMaterial({map:tex,transparent:true,
+          side:THREE.DoubleSide}));
+      g.add(folha);
+    }else g.add(peca(new THREE.BoxGeometry(.5,.3,.05),0,0,0,matPreto));
   }else if(tipo==='katana'){
     const lamina=new THREE.Mesh(new THREE.BoxGeometry(.025,.06,.95),matPreto);
     lamina.position.z=.55;g.add(lamina);
@@ -976,7 +1124,7 @@ function distSegmento(p,a,b){
 
 /* ---------- combate ---------- */
 const geoBala=new THREE.SphereGeometry(.055,10,8);
-function dispara(origem,dir,velocidade,doJogador){
+function dispara(origem,dir,velocidade,doJogador,extra={}){
   const mat=new THREE.MeshBasicMaterial({color:doJogador?0x141414:0xc8101e});
   const m=new THREE.Mesh(geoBala,mat);m.position.copy(origem);
   m.scale.set(1,1,doJogador?3.2:4.2);m.lookAt(origem.clone().add(dir));scene.add(m);
@@ -1039,7 +1187,13 @@ function acaoJogador(){
   a.municao--;
   const dir=direcaoOlhar(),origem=jogador.pos.clone().add(dir.clone().multiplyScalar(.4));
   origem.y-=.08;
-  if(a.tipo==='escopeta'){somEscopeta();
+  if(a.tipo==='desenhada'&&desenhoStats){const s=desenhoStats;ruido(.2,900,.45);
+    for(let i=0;i<s.projeteis;i++){
+      const desvio=s.projeteis>1?(i/(s.projeteis-1)-.5)*.16:0;
+      dispara(origem.clone(),direcaoOlhar(jogador.yaw+desvio,
+        jogador.pitch+(Math.random()-.5)*.05),s.velocidade,true,
+        {dano:s.dano,perfura:s.perfura});}
+  }else if(a.tipo==='escopeta'){somEscopeta();
     for(let i=0;i<6;i++){const d=dir.clone();
       d.x+=rand(-.07,.07);d.y+=rand(-.05,.05);d.z+=rand(-.07,.07);
       dispara(origem,d.normalize(),48,true);}
@@ -1327,9 +1481,9 @@ function atualizaBalas(dtg){
     let morreu=b.vida<=0||pontoBloqueado(b.mesh.position);
     if(!morreu&&b.doJogador&&chefao&&chefao.vivo){
       if(distSegmento(pontaCaneta(),b.anterior,b.mesh.position)<.6){
-        danoChefao(2,true);morreu=true;}
+        danoChefao(b.dano*2,true);morreu=true;}
       else if(distSegmento(chefao.grupo.position,b.anterior,b.mesh.position)<1.6){
-        danoChefao(1,false);morreu=true;}
+        danoChefao(b.dano,false);morreu=true;}
     }
     if(!morreu&&b.doJogador){
       for(const ini of inimigos){if(!ini.vivo||ini.surgindo<.5)continue;
@@ -1425,7 +1579,8 @@ function laco(agora){
     :.045;
   escalaTempo+=(alvo-escalaTempo)*(1-Math.exp(-dt*9));
   const dtg=dt*escalaTempo;
-  if(estado==='jogando'){tempoFase+=dt;tempoTotal+=dt;}
+  if(estado==='jogando'){tempoFase+=dt;tempoTotal+=dt;
+    recargaDesenho=Math.max(0,recargaDesenho-dtg);}
   if(estado!=='menu')atualizaInimigos(dtg,dt);
   atualizaChefao(dtg,dt);
   atualizaBalas(dtg);
@@ -1499,6 +1654,8 @@ document.addEventListener('keydown',e=>{
     if(estado==='jogando'&&jogador.noChao){jogador.vy=6.4;jogador.noChao=false;}}
   if(e.code==='Digit1'||e.code==='Digit2'||e.code==='Digit3'||e.code==='Digit4'){
     irParaFase(parseInt(e.code.slice(-1),10));return;}
+  if(e.code==='KeyI'){if(estado==='desenhando')fechaTablet(true);else abreTablet();return;}
+  if(e.code==='Escape'&&estado==='desenhando'){fechaTablet(false);return;}
   if(estado!=='jogando')return;
   if(e.code==='KeyQ')arremessaArma();
   if(e.code==='KeyF')usaBorracha();
@@ -1516,7 +1673,9 @@ requestAnimationFrame(laco);
 window.ESBOCO={jogador,inimigos,balas,pegaveis,acaoJogador,arremessaArma,
   get estado(){return estado;},get mortes(){return mortes;},
   get escalaTempo(){return escalaTempo;},get fase(){return faseAtual;},teclas,reinicia,irParaFase,mataInimigo,usaBorracha,dispara,pegaArma,
-  get borrachas(){return borrachas;},get chefao(){return chefao;},danoChefao};
+  get borrachas(){return borrachas;},get chefao(){return chefao;},danoChefao,abreTablet,confirmaDesenho,
+  statsDoDesenho,get recargaDesenho(){return recargaDesenho;},
+  setPontosDesenho(p){pontosDesenho=p;}};
 </script>
 </body>
 </html>
