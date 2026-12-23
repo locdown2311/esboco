@@ -42,10 +42,14 @@ Melhor no PC, com teclado e mouse.
   varre a página com a borracha (pula pra escapar) e risca parede de tinta.
   14 de tinta de vida; acertar a ponta da caneta tira 2, borracha na mão
   cancela o ataque dela, e suprimentos caem da mão durante a luta
+- **P** pausa (sensibilidade, volume, trocar de página), **M** mudo;
+  configurações e recorde ficam salvos no navegador
+- Polimento: hitmarker, tremida de câmera, câmera lenta breve ao matar,
+  combo de rabiscos e nota da página (S/A/B/C)
 - Som sintetizado: tiro, papel rasgando, borracha apagando
 
 ## Arquivos
 - `index.html` — o jogo inteiro (Three.js via CDN, sem build)
 - `CONCEITO.md` — conceito, direção de arte e caminho de desenvolvimento
 - `conceitos/` — 4 imagens de conceito
-- `testes/node-testes.js` — `node testes/node-testes.js` (46 testes de lógica)
+- `testes/node-testes.js` — `node testes/node-testes.js` (50 testes de lógica)

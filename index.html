@@ -77,6 +77,24 @@
     transform:rotate(-.5deg)}
   #prancheta button:hover{background:#222;color:#f7f4ec}
   #btn-confirmar-desenho{color:#c8101e;border-color:#c8101e;font-weight:bold}
+  #hitmarker{position:fixed;left:50%;top:50%;z-index:6;pointer-events:none;
+    font-size:34px;font-weight:700;color:#c8101e;opacity:0;
+    transform:translate(-50%,-50%) rotate(45deg)}
+  #hitmarker.ativo{animation:hitmark .28s ease-out}
+  @keyframes hitmark{0%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.5)}
+    100%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(.8)}}
+  #pausa{position:fixed;inset:0;z-index:8;display:flex;align-items:center;
+    justify-content:center;background:rgba(40,38,32,.45)}
+  #pausa.escondida{display:none}
+  #folha-pausa{background:#f7f4ec;transform:rotate(.6deg);padding:20px 30px;
+    border:2px solid #222;box-shadow:0 18px 50px rgba(0,0,0,.45);
+    text-align:center;min-width:min(88vw,380px)}
+  #folha-pausa h2{margin:0 0 12px;font-size:36px}
+  #folha-pausa label{display:block;font-size:20px;margin:10px 0;text-align:left}
+  #folha-pausa input[type=range]{width:100%;accent-color:#c8101e}
+  #folha-pausa button{font-family:inherit;font-size:20px;background:#fff;
+    border:2px solid #222;padding:5px 16px;margin:5px 4px;cursor:pointer}
+  #folha-pausa button:hover{background:#222;color:#f7f4ec}
   #dano{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;
     background:radial-gradient(ellipse at center,transparent 40%,rgba(200,16,30,.55) 100%)}
 </style>
@@ -84,6 +102,18 @@
 <body>
 <canvas id="jogo"></canvas>
 <div id="papel"></div><div id="vinheta"></div><div id="dano"></div><div id="borracha"></div>
+<div id="hitmarker">+</div>
+<div id="pausa" class="escondida"><div id="folha-pausa">
+  <h2>pausa</h2>
+  <label>sensibilidade do mouse
+    <input id="cfg-sens" type="range" min="40" max="220" value="100"></label>
+  <label>volume
+    <input id="cfg-volume" type="range" min="0" max="100" value="80"></label>
+  <div id="pausa-paginas"></div>
+  <button id="btn-continuar">continuar</button>
+  <button id="btn-recomecar">recomeçar página</button>
+  <p style="margin:8px 0 0;font-size:17px">P pausa · M mudo · I desenha arma · F borracha</p>
+</div></div>
 <div id="tablet" class="escondida"><div id="prancheta">
   <h2>desenha tua arma</h2>
   <p>comprida = tiro rápido que perfura · alta = espalhada · muita tinta = dano<br>
@@ -542,6 +572,11 @@ const FASES=[
 ];
 
 /* ---------- som sintetizado: lápis, papel, borracha ---------- */
+const config={sensibilidade:1,volume:.8,mudo:false};
+try{const salvo=JSON.parse(localStorage.getItem('esboco-config')||'null');
+  if(salvo)Object.assign(config,salvo);}catch(e){}
+function salvaConfig(){try{localStorage.setItem('esboco-config',
+  JSON.stringify(config));}catch(e){}}
 let audio=null;
 function iniciaAudio(){if(!audio){try{audio=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
   if(audio&&audio.state==='suspended')audio.resume();}
@@ -550,7 +585,7 @@ function ruido(dur,freq,ganho,tipo){
   d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
   const src=audio.createBufferSource();src.buffer=buf;
   const f=audio.createBiquadFilter();f.type=tipo||'bandpass';f.frequency.value=freq;
-  const g=audio.createGain();g.gain.value=ganho;
+  const g=audio.createGain();g.gain.value=config.mudo?0:ganho*config.volume;
   src.connect(f);f.connect(g);g.connect(audio.destination);src.start();
 }
 const somTiro=()=>{ruido(.14,900,.5,'lowpass');ruido(.05,3200,.25);};
@@ -567,6 +602,7 @@ let estado='menu'; /* menu | jogando | morto | venceu */
 let escalaTempo=0.05,pulsoAcao=0,olharAcumulado=0;
 let mortes=0,totalInimigos=7,onda=0,tempoFase=0,tempoTotal=0,tentativas=1,tentativasTotal=1,faseAtual=1;
 let borrachas=1,borrachasInicio=1;
+let tremidaCamera=0,cameraLenta=0,combo=0,comboTimer=0;
 let recargaDesenho=0,pontosDesenho=[],desenhoCanvas=null,desenhoStats=null,
   nomeDesenho='arma desenhada'; /* cargas do poder, máx. 3 */
 let recuo=0,balanco=0,swayX=0,swayY=0;
@@ -682,7 +718,8 @@ function atualizaHud(){
   $('hud').innerHTML=nome+mun+'<br>'+linhaChefao+
     '<br>borracha [F]: '+'▭'.repeat(borrachas)+'▯'.repeat(3-borrachas)+
     '<br>desenhar arma [I]: '+(recargaDesenho>0
-      ?'tinta secando '+Math.ceil(recargaDesenho)+'s':'pronto');
+      ?'tinta secando '+Math.ceil(recargaDesenho)+'s':'pronto')+
+    (combo>=2&&comboTimer>0?'<br><span class="vermelho">combo ×'+combo+'</span>':'');
   $('tempo').innerHTML='página '+faseAtual+'/'+FASES.length+' · '+FASES[faseAtual-1].nome+
     '<br>tentativa '+tentativas+' · '+tempoFase.toFixed(1).replace('.',',')+'s';
   ['pistola','escopeta','punho','garrafa','katana','desenhada'].forEach(t=>
@@ -858,6 +895,7 @@ function pontaCaneta(){
 }
 function danoChefao(n,critico){
   if(!chefao||!chefao.vivo)return;
+  marcaHit();tremidaCamera=Math.max(tremidaCamera,critico?.35:.2);
   chefao.hp-=n;chefao.tremida=1;
   const pos=critico?pontaCaneta():chefao.grupo.position.clone();
   explosaoPapel(pos,critico?18:10,0xc8101e,2.4);
@@ -1135,8 +1173,17 @@ function dispara(origem,dir,velocidade,doJogador,extra={}){
   balas.push({mesh:m,rastro,vel:dir.clone().multiplyScalar(velocidade),
     doJogador,anterior:origem.clone(),vida:4});
 }
+function marcaHit(){
+  const m=$('hitmarker');m.classList.remove('ativo');
+  void m.offsetWidth;m.classList.add('ativo');
+}
 function mataInimigo(ini,apagado){
   if(!ini.vivo)return;ini.vivo=false;mortes++;
+  marcaHit();tremidaCamera=Math.max(tremidaCamera,.22);
+  cameraLenta=Math.max(cameraLenta,.32);
+  combo=comboTimer>0?combo+1:1;comboTimer=4;
+  if(combo>=3)recado(combo+' rabiscos em sequência!',true);
+  else if(combo===2)recado('rabisco duplo!');
   const pos=ini.grupo.position.clone();pos.y=1.15;
   if(apagado){explosaoPapel(pos,26,0xf2eee2,2.2);explosaoPapel(pos,12,0xb9b2a2,1.6);
     explosaoPapel(pos,6,0xc8101e,1.2);somApaga();}
@@ -1282,14 +1329,29 @@ function morreJogador(){
     tentativas++;tentativasTotal++;reinicia();estado='jogando';
     $('dano').style.opacity=0;},1050);
 }
+function notaDaPagina(tempo,tent){
+  if(tent===1&&tempo<40)return 'S';
+  if(tent<=2&&tempo<70)return 'A';
+  if(tent<=4)return 'B';
+  return 'C';
+}
 function vence(){
   estado='venceu';
   const ultima=faseAtual>=FASES.length;
   $('fim-titulo').innerHTML=ultima?'CADERNO <span class="vermelho">FECHADO</span>'
     :'PÁGINA <span class="vermelho">LIMPA</span>';
+  let recorde='';
+  if(ultima){try{
+    const antes=JSON.parse(localStorage.getItem('esboco-recorde')||'null');
+    if(!antes||tempoTotal<antes.tempo){
+      localStorage.setItem('esboco-recorde',JSON.stringify(
+        {tempo:tempoTotal,tentativas:tentativasTotal}));
+      recorde=' · novo recorde!';
+    }else recorde=' · recorde: '+antes.tempo.toFixed(1).replace('.',',')+'s';
+  }catch(e){}}
   $('fim-texto').textContent=ultima
-    ?`${FASES.length} páginas limpas em ${tempoTotal.toFixed(1).replace('.',',')}s · ${tentativasTotal} tentativa${tentativasTotal>1?'s':''} no total`
-    :`${FASES[faseAtual-1].nome} limpo em ${tempoFase.toFixed(1).replace('.',',')}s · ${tentativas} tentativa${tentativas>1?'s':''}`;
+    ?`${FASES.length} páginas limpas em ${tempoTotal.toFixed(1).replace('.',',')}s · ${tentativasTotal} tentativa${tentativasTotal>1?'s':''} no total · nota ${notaDaPagina(tempoTotal/FASES.length,tentativasTotal)}${recorde}`
+    :`${FASES[faseAtual-1].nome} limpo em ${tempoFase.toFixed(1).replace('.',',')}s · ${tentativas} tentativa${tentativas>1?'s':''} · nota ${notaDaPagina(tempoFase,tentativas)}`;
   document.querySelector('#tela-fim .clique').textContent=ultima
     ?'— clique pra desenhar de novo —'
     :'— clique pra virar a página: '+FASES[faseAtual].nome+' —';
@@ -1573,10 +1635,13 @@ function laco(agora){
   /* escala de tempo do mundo */
   pulsoAcao=Math.max(0,pulsoAcao-dt*2.1);
   olharAcumulado*=Math.pow(.0018,dt); /* decai rápido */
-  const alvo=estado==='jogando'
+  cameraLenta=Math.max(0,cameraLenta-dt);
+  comboTimer=Math.max(0,comboTimer-dt*escalaTempo);
+  if(comboTimer<=0)combo=0;
+  const alvo=(estado==='jogando'
     ?clamp(.045+movendo*.92+clamp(olharAcumulado,0,.55)+pulsoAcao*.85+
       (jogador.noChao?0:.55),.045,1)
-    :.045;
+    :.045)*(cameraLenta>0?.22:1);
   escalaTempo+=(alvo-escalaTempo)*(1-Math.exp(-dt*9));
   const dtg=dt*escalaTempo;
   if(estado==='jogando'){tempoFase+=dt;tempoTotal+=dt;
@@ -1590,7 +1655,11 @@ function laco(agora){
   camera.position.y+=Math.sin(balanco*2)*.028*(movendo?1:.25);
   camera.rotation.order='YXZ';
   camera.rotation.y=jogador.yaw;camera.rotation.x=jogador.pitch;
-  camera.rotation.z=Math.sin(balanco)*.004*(movendo?1:0);
+  tremidaCamera=Math.max(0,tremidaCamera-dt*1.6);
+  camera.rotation.x+=rand(-1,1)*tremidaCamera*.012;
+  camera.rotation.y+=rand(-1,1)*tremidaCamera*.012;
+  camera.rotation.z=Math.sin(balanco)*.004*(movendo?1:0)
+    +rand(-1,1)*tremidaCamera*.01;
   recuo=Math.max(0,recuo-dt*7);
   swayX*=Math.pow(.001,dt);swayY*=Math.pow(.001,dt);
   $('mao').style.transform=
@@ -1607,6 +1676,39 @@ function laco(agora){
   hudT+=dt;if(hudT>.12){hudT=0;atualizaHud();}
   renderer.render(scene,camera);
 }
+
+/* ---------- pausa e configurações ---------- */
+function alternaPausa(){
+  if(estado==='jogando'){
+    estado='pausado';$('pausa').classList.remove('escondida');
+    if(document.exitPointerLock)document.exitPointerLock();
+  }else if(estado==='pausado')fechaPausa(true);
+}
+function fechaPausa(voltar){
+  $('pausa').classList.add('escondida');
+  if(estado==='pausado')estado='jogando';
+  if(voltar&&!MODO_TESTE)$('jogo').requestPointerLock();
+}
+function ligaPausa(){
+  const sens=$('cfg-sens'),vol=$('cfg-volume');
+  sens.value=Math.round(config.sensibilidade*100);
+  vol.value=Math.round(config.volume*100);
+  sens.addEventListener('input',()=>{
+    config.sensibilidade=sens.value/100;salvaConfig();});
+  vol.addEventListener('input',()=>{
+    config.volume=vol.value/100;config.mudo=config.volume===0;salvaConfig();});
+  $('btn-continuar').addEventListener('click',()=>fechaPausa(true));
+  $('btn-recomecar').addEventListener('click',()=>{
+    tentativas++;tentativasTotal++;reinicia();fechaPausa(true);});
+  const paginas=$('pausa-paginas');
+  FASES.forEach((f,i)=>{
+    const b=document.createElement('button');
+    b.textContent=(i+1)+'. '+f.nome;
+    b.addEventListener('click',()=>{irParaFase(i+1);fechaPausa(true);});
+    paginas.appendChild(b);
+  });
+}
+ligaPausa();
 
 /* ---------- entrada ---------- */
 let comecou=false;
@@ -1634,8 +1736,8 @@ document.addEventListener('pointerlockchange',()=>{
 document.addEventListener('mousemove',e=>{
   if(estado!=='jogando')return;
   if(!document.pointerLockElement&&!MODO_TESTE)return;
-  jogador.yaw-=e.movementX*.0021;
-  jogador.pitch=clamp(jogador.pitch-e.movementY*.0021,-1.35,1.35);
+  jogador.yaw-=e.movementX*.0021*config.sensibilidade;
+  jogador.pitch=clamp(jogador.pitch-e.movementY*.0021*config.sensibilidade,-1.35,1.35);
   olharAcumulado+=Math.min(.3,(Math.abs(e.movementX)+Math.abs(e.movementY))*.0016);
   swayX=clamp(swayX-e.movementX*.045,-26,26);
   swayY=clamp(swayY-e.movementY*.03,-18,18);
@@ -1654,6 +1756,9 @@ document.addEventListener('keydown',e=>{
     if(estado==='jogando'&&jogador.noChao){jogador.vy=6.4;jogador.noChao=false;}}
   if(e.code==='Digit1'||e.code==='Digit2'||e.code==='Digit3'||e.code==='Digit4'){
     irParaFase(parseInt(e.code.slice(-1),10));return;}
+  if(e.code==='KeyP'){alternaPausa();return;}
+  if(e.code==='KeyM'){config.mudo=!config.mudo;salvaConfig();
+    recado(config.mudo?'som desligado.':'som ligado.');return;}
   if(e.code==='KeyI'){if(estado==='desenhando')fechaTablet(true);else abreTablet();return;}
   if(e.code==='Escape'&&estado==='desenhando'){fechaTablet(false);return;}
   if(estado!=='jogando')return;
@@ -1675,7 +1780,7 @@ window.ESBOCO={jogador,inimigos,balas,pegaveis,acaoJogador,arremessaArma,
   get escalaTempo(){return escalaTempo;},get fase(){return faseAtual;},teclas,reinicia,irParaFase,mataInimigo,usaBorracha,dispara,pegaArma,
   get borrachas(){return borrachas;},get chefao(){return chefao;},danoChefao,abreTablet,confirmaDesenho,
   statsDoDesenho,get recargaDesenho(){return recargaDesenho;},
-  setPontosDesenho(p){pontosDesenho=p;}};
+  setPontosDesenho(p){pontosDesenho=p;},alternaPausa,notaDaPagina,config,get combo(){return combo;}};
 </script>
 </body>
 </html>

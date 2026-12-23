@@ -61,7 +61,7 @@ function elemento(){
   return {style:{},textContent:'',innerHTML:'',offsetWidth:100,
     classList:{add:c=>classes.add(c),remove:c=>classes.delete(c),
       toggle:(c,on)=>on?classes.add(c):classes.delete(c),contains:c=>classes.has(c)},
-    addEventListener(){},requestPointerLock(){},
+    addEventListener(){},requestPointerLock(){},appendChild(){},
     getContext:()=>new Proxy({},{get:(t,p)=>p in t?t[p]:()=>{},set:()=>true})};
 }
 const elementos={}, ouvintes={};
@@ -243,6 +243,15 @@ const balasAntes2=E.balas.length;
 E.acaoJogador();
 ok(E.balas.length===balasAntes2+1&&E.jogador.arma.municao===0,
   'arma desenhada dá o tiro único e acaba');
+
+/* rodada 1: pausa, nota, combo */
+ok(E.notaDaPagina(30,1)==='S'&&E.notaDaPagina(90,5)==='C','nota da página por tempo e tentativas');
+E.irParaFase(1);quadros(5);
+E.alternaPausa();
+ok(E.estado==='pausado','P pausa o jogo');
+E.alternaPausa();
+ok(E.estado==='jogando','P retoma o jogo');
+ok(E.config.sensibilidade>0,'config de sensibilidade existe');
 
 console.log(passou+'/'+(passou+falhou)+' testes passando');
 process.exit(falhou?1:0);
