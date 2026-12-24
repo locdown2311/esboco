@@ -2,7 +2,14 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.7** (exibida no menu principal do jogo).
+Versão atual: **0.8** (exibida no menu principal do jogo).
+
+## 0.8
+
+- Mega pacote de mãos, braços, HUD e cenário limpo (playtest do Matheus): cartão de tutorial/conquista vira papelzinho baixo e largo no topo central da tela, nunca sobre frase, prompt ou HUD; prompt de interação sempre sozinho e legível.
+- Parede desenhada no `V` ensinada no tutorial da página 2 e mostrada no HUD honesto só depois de ensinada (antes o atalho sumia do HUD com o tinteiro cheio).
+- Braços em primeira pessoa com volume de braço de verdade, sem tubo fino azul nem bolota no cotovelo; pegada refeita arma por arma com dedos enrolando por fora do cabo sem atravessar, polegar do lado certo e dedo no gatilho; mão esquerda trabalha na recarga; corpo ao olhar pra baixo sem volume estranho na lateral; inimigos seguram a arma com encaixe e junta sem bolota.
+- Pickup repousa sobre a superfície mais alta sob a pegada inteira (não atravessa mais caixa sobre a mesa), sombra de contato mais presente, partículas com teto anti-poluição e folhas soltas raras no chão.
 
 ## 0.7
 

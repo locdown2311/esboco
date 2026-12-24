@@ -1501,6 +1501,32 @@
     body.toque-canhoto #btn-parede-t{right:96px}
     body.toque-canhoto #btn-agachar-t{left:100px}
   }
+  /* ===== 0.8: papelzinho do topo (tutorial/conquista) =====
+     Baixo de altura, comprido de largura, no topo central: nunca
+     sobre frase, prompt ou HUD. Prompt sozinho e legivel embaixo. */
+  #anotacao{bottom:auto!important;top:max(64px,9vh);left:50%;
+    transform:translateX(-50%) rotate(-.6deg);
+    width:min(92vw,760px);max-width:min(92vw,760px);
+    padding:5px 18px 6px;font-size:clamp(16px,1.9vw,21px);
+    line-height:1.18;border-left:8px solid var(--caneta);
+    box-shadow:3px 3px 0 rgba(34,34,34,.35);z-index:12}
+  #recompensa{inset:auto;left:50%;top:max(64px,9vh);
+    transform:translateX(-50%);place-items:start center;z-index:13}
+  #recompensa .rec-papel{width:min(92vw,760px);max-width:min(92vw,760px);
+    padding:8px 22px 7px;box-shadow:4px 4px 0 rgba(23,78,166,.5)}
+  #recompensa .rec-fita{top:-9px;width:90px;height:18px;margin-left:-45px}
+  #recompensa .rec-rotulo{display:inline;font-size:clamp(13px,2vw,16px);
+    margin-right:10px}
+  #recompensa .rec-titulo{font-size:clamp(20px,3.4vw,30px);line-height:1.1}
+  #recompensa .rec-detalhe{font-size:clamp(14px,2.2vw,18px);line-height:1.15}
+  #recompensa .rec-carimbo{margin-top:3px;font-size:clamp(15px,2.6vw,20px);
+    border-width:2.5px;padding:0 10px}
+  #recompensa .rec-pular{display:inline;margin-left:10px;font-size:12px}
+  #prompt{z-index:11}
+  @media (max-width:760px){
+    #anotacao{top:max(118px,15vh);font-size:16px;padding:4px 12px}
+    #recompensa{top:max(118px,15vh)}}
+
 </style>
 </head>
 <body class="menu-aberto">
@@ -7410,7 +7436,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.7';
+const VERSAO_JOGO='0.8';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -10539,10 +10565,11 @@ function paredesPadrao(w,d,h){
 }
 function caixaQuebravel(x,z,empilha){
   caixa(x,.55,z,1.1,1.1,1.1,matCaixa,{colide:true,destrutivel:3,nomeCobertura:'caixa'});
-  if(empilha)caixa(x,1.62,z,.95,.95,.95,matCaixa,
+  if(empilha)caixa(x,1.1+.475,z,.95,.95,.95,matCaixa,
     {colide:true,ry:.28,destrutivel:2,nomeCobertura:'caixa'});
 }
 function folhasVoando(qtd,alcance){
+  qtd=Math.min(qtd,7); /* 0.8: folha solta e tempero, nao tapete */
   /* folhas soltas repousam no papel, tremendo de leve — nada de
      objeto suspenso sem suporte no meio da página */
   for(let i=0;i<qtd;i++){
@@ -14890,9 +14917,11 @@ function atualizaHud(){
       ?L('grátis ×','free ×')+inf.cargasParede:custoParede());
   /* a parede (V) fica sempre visível no HUD do desktop, mesmo com o
      tinteiro cheio; as demais ações de tinta só aparecem com pouca tinta */
-  const dicaParedeFixa=(modoToque||telaEstreita||tinteiro.atual<40?''
-    :' · <span style="opacity:.78">'+infoParede+'</span>');
-  const acoesTinta=(modoToque||innerWidth<760||tinteiro.atual>=40?''
+  /* 0.8 reconcilia com o PR #8: [V] parede ja fica sempre visivel
+     via acoesTinta apos ensinado; dica fixa desligada pra nao duplicar */
+  const dicaParedeFixa='';
+  const paredeEnsinada=!(typeof tutorialAtivo==='function'&&tutorialAtivo()&&faseAtual<2);
+  const acoesTinta=(modoToque||innerWidth<760||!paredeEnsinada?''
     :' · <span style="opacity:.78">['+rotuloTecla(teclaDe('municao'))+'] '+
       L('munição','ammo')+' '+custoMunicao()+' · '+infoParede+
       ' · ['+rotuloTecla(teclaDe('traco'))+'] '+L('traço','stroke')+' '+
@@ -16061,21 +16090,24 @@ function antebracoVm(g,lado,pulso,apoio,saida){
   const cotovelo=saida||V3(lado*(apoio?.3:.28),-.42,.34);
   g.userData.antebraco={lado,pulso:pulso.clone(),cotovelo:cotovelo.clone()};
   const dirC=cotovelo.clone().sub(pulso).normalize();
+  /* 0.8: antebraco com volume de braco de verdade, afunilando do
+     cotovelo pro pulso, manga larga conectada — sem tubo fino */
   g.add(prismaVm(pulso.clone().addScaledVector(dirC,-.04),
-    pulso.clone().addScaledVector(dirC,.035),.029,.035));
+    pulso.clone().addScaledVector(dirC,.035),.036,.043));
   const fimPunho=pulso.clone().lerp(cotovelo,.16);
   g.add(prismaVm(pulso.clone().addScaledVector(dirC,.02),fimPunho,
-    .038,.042,matUnhaVm));
-  anelVm(g,fimPunho,dirC,.042,.005,matPunhoVm);
-  g.add(prismaVm(fimPunho,cotovelo,.03,.038,matMangaVm));
-  const meio=fimPunho.clone().lerp(cotovelo,.5);
-  anelVm(g,meio,dirC,.035,.0034,matContornoVm);
-  const meio2=fimPunho.clone().lerp(cotovelo,.76);
-  anelVm(g,meio2,dirC,.037,.003,matContornoVm);
+    .046,.052,matUnhaVm));
+  anelVm(g,fimPunho,dirC,.052,.006,matPunhoVm);
+  const meioBraco=fimPunho.clone().lerp(cotovelo,.52);
+  g.add(prismaVm(fimPunho,meioBraco,.05,.058,matMangaVm));
+  g.add(prismaVm(meioBraco,cotovelo,.058,.052,matMangaVm));
+  anelVm(g,meioBraco,dirC,.057,.0036,matContornoVm);
+  const meio2=fimPunho.clone().lerp(cotovelo,.78);
+  anelVm(g,meio2,dirC,.054,.0032,matContornoVm);
   /* hachura discreta de caneta ao longo da manga */
   [-.02,.02].forEach(desvio=>{
-    const a=fimPunho.clone().lerp(cotovelo,.3);a.x+=desvio;a.y+=.038;
-    const b=fimPunho.clone().lerp(cotovelo,.72);b.x+=desvio*1.4;b.y+=.046;
+    const a=fimPunho.clone().lerp(cotovelo,.3);a.x+=desvio;a.y+=.052;
+    const b=fimPunho.clone().lerp(cotovelo,.72);b.x+=desvio*1.4;b.y+=.058;
     g.add(prismaVm(a,b,.0026,.0026,matContornoVm));
   });
 }
@@ -16183,31 +16215,35 @@ function criaMaoPegadaVm(lado,escala,opcoes){
      enrolam a frente e o polegar deita na lateral oposta apontando
      pra frente — nada de esfera gigante embaixo da arma. */
   const raio=opcoes.raio||.036;
-  const dorsoX=lado*(raio+.018);
-  dorsoVm(g,lado,V3(dorsoX,-.004,.032),[.037,.08,.053],
+  const dorsoX=lado*(raio+.02);
+  dorsoVm(g,lado,V3(dorsoX,-.004,.034),[.034,.076,.05],
     [0,0,lado*-.08]);
-  /* calcanhar da palma encostado no backstrap, abaixo do dorso */
-  g.add(esferaVm(lado*raio*.42,-.06,.04,.034,.04,.034,matPeleVm));
-  g.add(esferaVm(lado*raio*.2,-.082,.046,.03,.032,.03,matPeleSombraVm));
+  /* calcanhar da palma encostado no backstrap, achatado contra o
+     cabo — nunca esfera solta embaixo da arma (bolota) */
+  g.add(esferaVm(lado*raio*.5,-.058,.042,.026,.036,.028,matPeleVm));
+  g.add(esferaVm(lado*raio*.34,-.08,.046,.022,.028,.024,matPeleSombraVm));
   const niveis=opcoes.gatilho?[.058,.022,-.014,-.05]:
     [.055,.02,-.015,-.05];
   const dedosParaEnrolar=opcoes.gatilho?niveis.slice(1):niveis;
   dedosParaEnrolar.forEach((y,i)=>{
     const r=.018-i*.001;
-    g.add(juntaVm(dorsoX,y,-.004,r*1.16));
+    g.add(juntaVm(dorsoX,y,-.002,r*1.05));
+    /* 0.8: dedo enrola POR FORA do cabo com folga do raio do dedo:
+       frente e laterais fora da superficie, ponta fecha do outro
+       lado sem atravessar a empunhadura em nenhum frame */
     dedoVm(g,[
-      V3(dorsoX,y,-.006),
-      V3(lado*raio*.55,y-.001,-raio-.011),
-      V3(-lado*raio*.55,y,-raio-.013),
-      V3(-lado*(raio+.01),y+.004,-raio*.34)],r,
+      V3(dorsoX,y,-.004),
+      V3(lado*(raio+r*.55),y-.001,-raio-r*.62),
+      V3(-lado*(raio+r*.55),y,-raio-r*.66),
+      V3(-lado*(raio+r*.7),y+.005,-raio*.3)],r,
       {normalUnha:V3(-lado*.55,.35,-.75)});
   });
   /* polegar deitado na lateral oposta, ponta pra frente/cima,
      sem enrolar na frente nem virar dedo extra embaixo */
   dedoVm(g,[
-    V3(-lado*raio*.3,-.055,.04),
-    V3(-lado*(raio+.012),-.008,.012),
-    V3(-lado*(raio+.01),.045,-.018)],.0175,
+    V3(-lado*raio*.3,-.055,.042),
+    V3(-lado*(raio+.02),-.008,.014),
+    V3(-lado*(raio+.018),.045,-.016)],.0175,
     {normalUnha:V3(-lado*.8,.45,-.35)});
   if(opcoes.cabo)
     /* cabo: pulso atrás da pegada e cotovelo pra baixo/fora,
@@ -16247,10 +16283,10 @@ function criaMaoApoioHorizontalVm(escala){
   [-.044,-.015,.015,.044].forEach((z,i)=>{
     const r=.0145-i*.0006;
     dedoVm(g,[
-      V3(.058,-.058,z),
-      V3(.042,-.102,z),
-      V3(-.032,-.108,z),
-      V3(-.068,-.052,z)],r,
+      V3(.062,-.052,z),
+      V3(.05,-.108,z),
+      V3(-.04,-.114,z),
+      V3(-.074,-.046,z)],r,
       {normalUnha:V3(-.75,.35,0)});
   });
   dedoVm(g,[
@@ -16270,10 +16306,10 @@ function criaMaoAlcaVm(escala){
   [-.046,-.016,.016,.046].forEach((z,i)=>{
     const r=.0145-i*.0006;
     dedoVm(g,[
-      V3(.056,.026,z),
-      V3(.062,-.02,z),
-      V3(.016,-.054,z),
-      V3(-.04,-.044,z)],r,
+      V3(.06,.03,z),
+      V3(.07,-.024,z),
+      V3(.02,-.062,z),
+      V3(-.046,-.05,z)],r,
       {normalUnha:V3(.75,.3,0)});
   });
   dedoVm(g,[
@@ -16320,7 +16356,7 @@ function criaCorpoVm(){
   const torso=new THREE.Mesh(new THREE.CylinderGeometry(.3,.36,.66,12),
     matCamisa);
   torso.position.set(0,-.8,-.3);torso.scale.set(1.18,1,.66);g.add(torso);
-  const peito=esferaVm(0,-.56,-.32,.34,.2,.2,matCamisa);g.add(peito);
+  const peito=esferaVm(0,-.58,-.34,.3,.17,.17,matCamisa);g.add(peito);
   const faixa=new THREE.Mesh(new THREE.CylinderGeometry(.315,.33,.09,12),
     matGrafiteVm);
   faixa.position.set(0,-.68,-.3);faixa.scale.set(1.18,1,.67);g.add(faixa);
@@ -16334,12 +16370,11 @@ function criaCorpoVm(){
     g.add(prismaVm(V3(lado*.1,-.6,-.13),V3(lado*.2,-.78,-.16),
       .004,.004,matContornoVm));
     /* ombro: esfera da camisa onde o braço nasce */
-    const ombro=esferaVm(lado*.4,-.54,-.28,.145,.125,.145,matCamisa);
+    const ombro=esferaVm(lado*.38,-.54,-.3,.13,.11,.13,matCamisa);
     g.add(ombro);
-    g.add(esferaVm(lado*.44,-.56,-.27,.1,.095,.1,matCalca));
   });
-  const barraOmbros=prismaVm(V3(-.4,-.52,-.28),V3(.4,-.52,-.28),
-    .105,.105,matCamisa);
+  const barraOmbros=prismaVm(V3(-.38,-.53,-.3),V3(.38,-.53,-.3),
+    .095,.095,matCamisa);
   g.add(barraOmbros);
   /* quadril, pernas de calça azul e botas: aparecem ao olhar pra
      baixo, sem fantasma e sem atravessar o chão do quadro */
@@ -16423,9 +16458,9 @@ function atualizaCorpoVm(anim){
   const liga=(seg,junta,lado)=>{
     const cot=cotovelos[lado];
     if(!cot){seg.visible=false;junta.visible=false;return;}
-    posicionaSegmentoVm(seg,ancoras[lado],cot,.028*esc);
+    posicionaSegmentoVm(seg,ancoras[lado],cot,.047*esc);
     junta.position.copy(cot);
-    junta.scale.set(.04*esc,.038*esc,.04*esc);junta.visible=true;
+    junta.scale.set(.05*esc,.044*esc,.062*esc);junta.visible=true;
   };
   liga(bracosVm.esq,bracosVm.cotoveloEsq,-1);
   liga(bracosVm.dir,bracosVm.cotoveloDir,1);
@@ -16633,6 +16668,14 @@ function desenhaViewmodel3d(anim){
   if(vm.t<1){
     const curvaAnim=Math.sin(vm.t*Math.PI);
     if(vm.acao==='recarregar'){
+      /* mao esquerda trabalhando: desce buscar e volta pra pegada */
+      if(vm3dArma&&vm3dArma.suporte.userData.maoEsq&&
+         vm3dArma.suporte.userData.maoEsqBase&&tipo!=='besta'){
+        const me=vm3dArma.suporte.userData.maoEsq;
+        const mb=vm3dArma.suporte.userData.maoEsqBase;
+        me.position.set(mb.x*(1-curvaAnim*.35),
+          mb.y-curvaAnim*.17,mb.z+curvaAnim*.1);
+      }
       animY=-.055*curvaAnim*perfilAnim.recarga;
       animX=-.02*curvaAnim*perfilAnim.recarga;
       animRotZ=.16*curvaAnim*perfilAnim.recarga;
@@ -16650,6 +16693,11 @@ function desenhaViewmodel3d(anim){
       animRotX=.24*(1-vm.t)*(1-vm.t);
     }
   }
+  if(!(vm.t<1&&vm.acao==='recarregar')&&vm3dArma&&
+     vm3dArma.suporte.userData.maoEsq&&
+     vm3dArma.suporte.userData.maoEsqBase&&tipo!=='besta')
+    vm3dArma.suporte.userData.maoEsq.position.copy(
+      vm3dArma.suporte.userData.maoEsqBase);
   const miraAssenta=(estado==='jogando'&&chave&&chave!=='punho')
     ?clamp(1-escalaTempo*2.2,0,1)*.35:0;
   animX-=miraAssenta*.045;animY+=miraAssenta*.018;
@@ -17092,7 +17140,7 @@ function criaInimigo(tipo,x,z,opcoes){
 
     const braco=segmento(g,.4*lado,1.66,0,.37,.09,.17,true);
     const cotovelo=new THREE.Group();cotovelo.position.y=-.37;braco.add(cotovelo);
-    junta(cotovelo,0,0,0,.105);
+    junta(cotovelo,0,0,0,.088);
     const cotoveleira=peca(new THREE.SphereGeometry(.085,9,7),matGrafite,
       0,-.01,-.045,{semArame:true});
     cotoveleira.scale.set(.9,1,.5);cotovelo.add(cotoveleira);
@@ -17102,8 +17150,8 @@ function criaInimigo(tipo,x,z,opcoes){
     const mao=new THREE.Group();mao.position.y=-.35;antebraco.add(mao);
     /* palma arredondada + quatro dedos enrolados + polegar: a mão
        segura a arma de verdade, sem virar caixa atravessando o modelo */
-    const palma=peca(new THREE.SphereGeometry(.095,10,8),mat,0,-.045,.01,{semArame:true});
-    palma.scale.set(.85,1.05,.95);palma.castShadow=false;mao.add(palma);
+    const palma=peca(new THREE.SphereGeometry(.082,10,8),mat,0,-.04,.012,{semArame:true});
+    palma.scale.set(.8,1.02,.9);palma.castShadow=false;mao.add(palma);
     for(let dedo=0;dedo<4;dedo++){
       const fx=-.06+dedo*.04;
       const f1=peca(new THREE.CylinderGeometry(.021,.024,.085,7),mat,
@@ -18832,13 +18880,21 @@ function passosInicio(){
      controle:'Y borracha apaga quem tá na mira — até bala vindo pra você.',
      controleEn:'Y eraser wipes whoever is in your sights — even incoming bullets.',
      feito:()=>borrachaUsadaPagina},
+    {id:'parede',
+     tecla:T('parede')+' levanta uma parede desenhada na tua frente: cobertura na hora, custa tinta.',
+     teclaEn:T('parede')+' raises a drawn wall in front of you: instant cover, costs ink.',
+     toque:'botão parede levanta uma parede desenhada na tua frente: cobertura na hora, custa tinta.',
+     toqueEn:'the wall button raises a drawn wall in front of you: instant cover, costs ink.',
+     controle:'direcional ↓ levanta uma parede desenhada na tua frente: cobertura na hora, custa tinta.',
+     controleEn:'D-pad ↓ raises a drawn wall in front of you: instant cover, costs ink.',
+     feito:()=>!!feitosInicio.parede},
     {id:'tinta',
-     tecla:T('municao')+' cria munição · '+T('parede')+' parede desenhada. tinta é escolha.',
-     teclaEn:T('municao')+' makes ammo · '+T('parede')+' drawn wall. ink is a choice.',
-     toque:'botões munição e parede gastam tinta. tinta é escolha.',
-     toqueEn:'ammo and wall buttons spend ink. ink is a choice.',
-     controle:'direcional ↑ cria munição · ↓ parede desenhada. tinta é escolha.',
-     controleEn:'D-pad ↑ makes ammo · ↓ drawn wall. ink is a choice.',
+     tecla:T('municao')+' cria munição com tinta. tinta é escolha: munição, parede ou desenho.',
+     teclaEn:T('municao')+' makes ammo from ink. ink is a choice: ammo, wall or drawing.',
+     toque:'botão munição cria munição com tinta. tinta é escolha.',
+     toqueEn:'the ammo button makes ammo from ink. ink is a choice.',
+     controle:'direcional ↑ cria munição com tinta. tinta é escolha.',
+     controleEn:'D-pad ↑ makes ammo from ink. ink is a choice.',
      feito:()=>!!feitosInicio.tinta}],
    3:[
     {id:'desenhar',
@@ -20343,6 +20399,7 @@ function sincronizaBalasInstanciadas(){
   }
 }
 function explosaoPapel(pos,qtd,cor,forca){
+  qtd=Math.min(qtd,26); /* 0.8: teto anti-poluicao por explosao */
   /* fragmento colado na câmera vira parede branca: perto do jogador
      sai menos, menor e mais fraco (escudo bloqueando, por exemplo) */
   const distCam=pos.distanceTo(camera.position);
@@ -20361,7 +20418,7 @@ function explosaoPapel(pos,qtd,cor,forca){
     m.position.copy(pos);
     /* fragmento pequeno de papel: nunca triângulo branco gigante
        flutuando na frente do boneco */
-    m.scale.setScalar(distCam<.85?rand(.16,.28):perto?rand(.26,.42):rand(.36,.58));
+    m.scale.setScalar(distCam<.85?rand(.13,.22):perto?rand(.2,.34):rand(.28,.46));
     if(gota)m.scale.multiplyScalar(rand(.7,1.3));
     m.rotation.set(rand(0,6),rand(0,6),rand(0,6));scene.add(m);
     particulas.push({mesh:m,vida:rand(.55,1.05),
@@ -20594,7 +20651,7 @@ const POSE_REPOUSO={pistola:{z:Math.PI/2},escopeta:{z:Math.PI/2},
 function criaPegavel(tipo,municao,pos,dados){
   const encostado=dados&&dados.encostado;
   const [px,pz]=encostado?[pos.x,pos.z]:ajustaPosicaoItem(pos.x,pos.z);
-  const superficieY=encostado?pos.y:alturaSuperficie(px,pz,2.45);
+  let superficieY=encostado?pos.y:alturaSuperficie(px,pz,2.45);
   const modelo=modeloArma(tipo,dados&&dados.desenho);
   const pose=POSE_REPOUSO[tipo]||{};
   modelo.rotation.set(pose.x||0,0,pose.z||0);
@@ -20619,8 +20676,23 @@ function criaPegavel(tipo,municao,pos,dados){
     modelo.position.set(px-centro.x,superficieY-caixaLim.min.y,pz-centro.z);
   g.rotation.y=encostado?0:
     dados&&dados.yaw!==undefined?dados.yaw:rand(0,Math.PI*2);
+  if(!encostado){
+    /* 0.8: repousa sobre a superficie MAIS ALTA sob a pegada inteira
+       (cantos girados pelo yaw): submetralhadora sobre a mesa nao
+       atravessa mais a caixa do lado, e a sombra marca o apoio */
+    const cosY=Math.cos(g.rotation.y),sinY=Math.sin(g.rotation.y);
+    const hx=Math.max(.12,tamanho.x/2-.04),hz=Math.max(.12,tamanho.z/2-.04);
+    let topo=superficieY;
+    for(const [lx,lz] of [[hx,hz],[hx,-hz],[-hx,hz],[-hx,-hz],[0,0]])
+      topo=Math.max(topo,alturaSuperficie(
+        px+lx*cosY+lz*sinY,pz-lx*sinY+lz*cosY,2.45));
+    if(topo>superficieY){
+      modelo.position.y+=topo-superficieY;
+      superficieY=topo;g.position.y=topo;
+    }
+  }
   const sombra=new THREE.Mesh(new THREE.CircleGeometry(1,20),
-    new THREE.MeshBasicMaterial({color:0x1c1c1c,transparent:true,opacity:.17,
+    new THREE.MeshBasicMaterial({color:0x1c1c1c,transparent:true,opacity:.24,
       depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,
       polygonOffsetUnits:-2}));
   sombra.material.userData={descartavel:true};
@@ -21541,7 +21613,7 @@ function levantaParedeDesenhada(){
   explosaoPapel(centro.clone(),18,0xf2eee2,1.8);
   explosaoPapel(centro.clone(),8,COR.caneta,1.3);
   somParede();recado(L('parede desenhada! cobertura por alguns segundos.','wall drawn! cover for a few seconds.'));
-  marcaFeitoInicio('tinta');
+  marcaFeitoInicio('parede');
   atualizaHud();return true;
 }
 
