@@ -2651,7 +2651,6 @@
   especiais de pé no chão: <b>minigun</b> aquece antes de cuspir (ataca no superaquecimento) · <b>marreteiro</b> telegrafa e prende a marreta no chão · laser do <b>franco</b>, marcador da <b>granada</b> e jato do <b>incendiário</b> dá pra sair da frente · <b>escudeiro/Apagador</b> só bloqueiam de frente · <b>Carimbador</b> grampos · <b>Costureiro</b> agulha · <b>Dobrador</b> leque de papel<br>
   <b>tinteiro:</b> coleta tinta · <b>N</b> cria munição (25) · <b>V</b> parede desenhada (25) · <b>segura Z</b> mira o <b>traço sólido</b> (ponte/rampa pisável, solta pra desenhar) · <b>Y</b> palavra de poder · <b>T</b> dobra a página nos cantos marcados<br>
   cabeça arranca e mata · tiro no braço/perna <b>arranca o membro</b> &nbsp;·&nbsp; R recomeça &nbsp;·&nbsp; P pausa/config &nbsp;·&nbsp; H modo foto</p>
-  <p class="clique" id="menu-clique">— clique pra desenhar —</p>
   <div id="menu-paginas"></div>
   <p id="menu-recorde" style="font-size:19px;opacity:.8"></p>
 </div>
@@ -12564,10 +12563,6 @@ function aplicaIdioma(){
     '<span class="chave azul">'+L('azul: você','blue: you')+'</span>'+
     '<span class="chave perigo">▲ '+L('vermelho: perigo','red: danger')+'</span>'+
     '<span class="chave marca">◆ '+L('amarelo: objetivo','yellow: objective')+'</span>';
-  const clique=$('menu-clique');
-  if(clique)clique.textContent=(typeof modoToque!=='undefined'&&modoToque)
-    ?L('— toque pra desenhar —','— tap to draw —')
-    :L('— clique pra desenhar —','— click to draw —');
   const bi=$('btn-infinito');
   if(bi)bi.textContent=L('∞ folha frenética (mapa grande, ondas sem fim)',
     '∞ frantic sheet (big map, endless waves)');
@@ -33323,8 +33318,6 @@ function ligaToque(){
     'joystick anda &nbsp;·&nbsp; arrasta o dedo pra mirar &nbsp;·&nbsp; <b>atirar</b> atira / soca &nbsp;·&nbsp; <b>soco</b> soco/coronhada e contra-ataque<br>'+
     '<b>jogar</b> arremessa a arma &nbsp;·&nbsp; <b>pegar</b> recolhe &nbsp;·&nbsp; <b>pular</b> pula · <b>dash</b> avança &nbsp;·&nbsp; <b>apagar</b> usa a borracha &nbsp;·&nbsp; <b>desenhar</b> rabisca tua arma (1 tiro)<br>'+
     '<b>tinteiro:</b> coleta tinta · <b>munição</b> cria munição · <b>parede</b> levanta cobertura (25) · <b>segura traço</b> mira a ponte/rampa e solta pra desenhar · <b>agachar</b> pega cobertura · <b>palavra</b> usa palavra de poder · <b>dobrar</b> dobra a página no canto marcado · tiro no braço/perna arranca o membro';
-  const cliqueMenu=document.querySelector('#tela-inicio .clique');
-  if(cliqueMenu)cliqueMenu.textContent='— toque pra desenhar —';
   const joy=$('joy'),bola=$('joy-bola');let joyId=null,olharId=null,ultimoOlhar=null;
   joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;
     joy.setPointerCapture(e.pointerId);moveJoy(e);});
@@ -36141,10 +36134,6 @@ function atualizaMenu(){
           const d=DESBLOQUEIOS.find(x=>x.id===id);
           return d?L(d.nome,d.nomeEn):id;}).join(', '));
     $('menu-recorde').textContent=partes.slice(0,3).join(' · ');
-    const cliqueMenu=$('menu-clique');
-    if(cliqueMenu&&!menuRetomada)cliqueMenu.textContent=salva
-      ?L('— clique pra continuar —','— click to continue —')
-      :L('— clique pra jogar —','— click to play —');
   }catch(e){}
 }atualizaMenu();
 $('tela-fim').addEventListener('click',entra);
