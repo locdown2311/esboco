@@ -117,6 +117,7 @@ No `laco(agora)` (~linhas **31887–32570**):
 ### Combate, partículas, colisão e interação (~20501–25200)
 - Partículas: `explosaoPapel` (~20632), instancing em `sincronizaParticulasInstanciadas` (~20552) e `sincronizaBalasInstanciadas` (~20598). Manchas de tinta: `manchaTinta` (~20702), `respingoChao` (~20743).
 - Pickups e interação: `POSE_REPOUSO` (~20870 — rotação do modelo deitado no chão), `criaPegavel(tipo, municao, pos, dados)` (~**20881**), `selecionaPegavel` (~20955), `pegaArma(p)` (~**21615**), `arremessaArma()` (~21577), `interagir()` (~21453).
+- Objetivos de ativação (`tipo:'ativar'`, geradores): nascem em `iniciaObjetivo` (~**18839**) com uma guarda anti-sobreposição que move pickups a `<1,3m` e props pequenos que cobriram a pegada do gerador; prioridade do prompt e da tecla `E` dada por `geradorInteracaoPerto()` (usada em `interagir()` e `atualizaPrompt()`), e ativação real em `interagirObjetivo()` (~19329, raio 2,4m).
 - Interativos/armadilhas de cenário: `registraInterativo` (~21010), `ativaInterativo` (~21054), `atualizaInterativos` (~21337).
 - Colisão e linha de visão: `resolveColisao` (~22028), `ajustaPosicaoItem` (~22277), `segmentoColisor` (~22367), `danoCobertura` (~22445), `temVisao` (~22498).
 - Disparo e balas: `dispara(origem, dir, velocidade, doJogador, extra)` (~**22845** — calcula ricochetes em `ricocheteExtra` somado a `ricochetesExtrasHoras`), `detectaHitbox` (~23005), `atualizaBalas(dtg)` (~**29642**), prévia de ricochete (`alvoRicochete` ~29536, `atualizaPreviaRicochete` ~29570).
