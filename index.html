@@ -7438,9 +7438,8 @@ function leGamepad(){
 let semPointerLock=false,tevePointerLock=false;
 let mouseSemTrava={x:innerWidth/2,y:innerHeight/2};
 function marcaSemPointerLock(aposRetomada){
-  /* depois de uma retomada explícita (Esc → continuar), o navegador
-     pode recusar o pointer lock por um curto cooldown; nesse caso libera
-     a mira por borda em vez de deixar o jogador sem mira nem tiro */
+  /* depois de sair com Esc, o Chrome recusa o lock por ~1,25s; ao
+     retomar, libera a mira por borda em vez de deixar o jogo sem mira */
   if((tevePointerLock&&!aposRetomada)||semPointerLock)return;
   semPointerLock=true;
   if(typeof recado==='function'&&typeof L==='function')
@@ -33395,6 +33394,16 @@ ligaToque();
 
 /* ---------- entrada ---------- */
 let comecou=false;
+function pedePointerLockAoRetomar(){
+  if(MODO_TESTE||modoToque)return;
+  const tentar=()=>{try{
+    const p=$('jogo').requestPointerLock();
+    if(p&&p.catch)p.catch(()=>marcaSemPointerLock(true));
+  }catch(e){marcaSemPointerLock(true);}};
+  tentar();
+  /* re-tenta depois do cooldown do Esc, pra voltar à mira 1:1 */
+  setTimeout(()=>{if(estado==='jogando'&&!document.pointerLockElement)tentar();},1400);
+}
 function entra(){
   iniciaAudio();
   if(estado==='morto'&&infinitoFrenetico){
@@ -33443,7 +33452,7 @@ function entra(){
     recado(L(FASES[faseAtual-1].nota,
       FASES[faseAtual-1].notaEn||FASES[faseAtual-1].nota),true);
     atualizaLicao();}
-  if(!MODO_TESTE&&!modoToque)(()=>{try{const p=$('jogo').requestPointerLock();if(p&&p.catch)p.catch(()=>marcaSemPointerLock());}catch(e){}})();
+  pedePointerLockAoRetomar();
 }
 /* clique no fundo do menu = ação principal (jogar/continuar);
    retomada após perder o pointer lock volta pra partida em andamento */
@@ -36352,6 +36361,13 @@ document.addEventListener('keydown',e=>{
   if(e.code===teclaDe('desenhar')){
     if(estado==='desenhando')fechaTablet(true);else abreTablet();return;}
   if(e.code==='Escape'&&estado==='desenhando'){fechaTablet(true);return;}
+  /* sem pointer lock (ex.: logo após retomar do Esc), o navegador não
+     dispara pointerlockchange: Escape precisa abrir o menu de novo */
+  if(e.code==='Escape'&&estado==='jogando'&&!document.pointerLockElement&&
+     !MODO_TESTE&&!modoToque){
+    estado='menu';menuRetomada=true;atualizaMenu();
+    $('tela-inicio').classList.remove('escondida');return;
+  }
   if(estado!=='jogando')return;
   if(modoEstande){
     if(e.code==='KeyU'){resetaEstande();return;}
