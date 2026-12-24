@@ -7411,7 +7411,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.5';
+const VERSAO_JOGO='0.6';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -14904,8 +14904,12 @@ function atualizaHud(){
       dashCd.toFixed(1).replace('.',',')+'s</span>':'')+
     '<br>'+linhaTinta+(linhaChefao?' · '+linhaChefao:'')+
     '<br><span style="opacity:.88">'+L('borracha','eraser')+(modoToque||telaEstreita?'':' ['+rotuloTecla(teclaDe('borracha'))+']')+' '+'×'+borrachas+
-    ' · '+L('desenhar','draw')+(modoToque||telaEstreita?'':' ['+rotuloTecla(teclaDe('desenhar'))+']')+
-    (recargaDesenho>0?' '+Math.ceil(recargaDesenho)+'s':'')+acoesTinta+'</span>'+
+    /* HUD honesto: o atalho de desenho só aparece quando a mecânica
+       foi ensinada (página 3), ou se o tutorial foi pulado/concluído */
+    (typeof tutorialAtivo==='function'&&tutorialAtivo()&&faseAtual<3?''
+      :' · '+L('desenhar','draw')+(modoToque||telaEstreita?'':' ['+rotuloTecla(teclaDe('desenhar'))+']')+
+        (recargaDesenho>0?' '+Math.ceil(recargaDesenho)+'s':''))+
+    acoesTinta+'</span>'+
     (combo>=2&&comboTimer>0?'<br><span class="marca">combo ×'+combo+
       (infinitoFrenetico&&inf?' · '+L('estilo','style')+' '+
         notaEstiloInfinito()+' '+Math.round(inf.estilo):'')+
