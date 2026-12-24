@@ -7438,8 +7438,11 @@ function leGamepad(){
    clique atira, em vez de voltar pro menu e ficar injogável */
 let semPointerLock=false,tevePointerLock=false;
 let mouseSemTrava={x:innerWidth/2,y:innerHeight/2};
-function marcaSemPointerLock(){
-  if(tevePointerLock||semPointerLock)return;
+function marcaSemPointerLock(aposRetomada){
+  /* depois de uma retomada explícita (pausa → continuar), o navegador
+     pode recusar o pointer lock por um curto cooldown; nesse caso libera
+     a mira por borda em vez de deixar o jogador sem mira nem tiro */
+  if((tevePointerLock&&!aposRetomada)||semPointerLock)return;
   semPointerLock=true;
   if(typeof recado==='function'&&typeof L==='function')
     recado(L('sem trava de mouse aqui: mira movendo o mouse pras bordas, clique atira.',
@@ -32973,11 +32976,11 @@ function fechaPausa(voltar){
     $('btn-continuar').textContent=L('continuar','continue');
     $('btn-recomecar').style.display='';
     $('btn-foto').style.display='';
-    if(voltar&&estado==='jogando'&&!MODO_TESTE)(()=>{try{const p=$('jogo').requestPointerLock();if(p&&p.catch)p.catch(()=>marcaSemPointerLock());}catch(e){}})();
+    if(voltar&&estado==='jogando'&&!MODO_TESTE)(()=>{try{const p=$('jogo').requestPointerLock();if(p&&p.catch)p.catch(()=>marcaSemPointerLock(true));}catch(e){marcaSemPointerLock(true);}})();
     return;
   }
   if(estado==='pausado')estado='jogando';
-  if(voltar&&!MODO_TESTE)(()=>{try{const p=$('jogo').requestPointerLock();if(p&&p.catch)p.catch(()=>marcaSemPointerLock());}catch(e){}})();
+  if(voltar&&!MODO_TESTE)(()=>{try{const p=$('jogo').requestPointerLock();if(p&&p.catch)p.catch(()=>marcaSemPointerLock(true));}catch(e){marcaSemPointerLock(true);}})();
 }
 function ligaPausa(){
   const sens=$('cfg-sens'),vol=$('cfg-volume');
@@ -35720,6 +35723,10 @@ function atualizaMenu(){
       salva.pagina+' · '+nomePagina(FASES[salva.pagina-1]);
     cont.addEventListener('click',e=>{e.stopPropagation();
       iniciaAudio();tutorialForcado=false;
+      /* se já havia uma partida em andamento interrompida (perda do
+         pointer lock), "continuar" retoma o estado atual — não reinicia
+         a página a partir do save */
+      if(menuRetomada){menuRetomada=false;entra();return;}
       if(!continuaCampanha()){atualizaMenu();return;}
       entraNoJogo();});
     principal.appendChild(cont);
@@ -36202,14 +36209,14 @@ $('btn-compartilhar').addEventListener('click',e=>{
 document.addEventListener('pointerlockerror',()=>{
   /* iframe/link compartilhado sem permissão de pointer lock:
      continua jogando com mira pela posição do mouse */
-  if(!MODO_TESTE&&!modoToque)marcaSemPointerLock();
+  if(!MODO_TESTE&&!modoToque)marcaSemPointerLock(estado==='jogando');
 });
 document.addEventListener('pointerlockchange',()=>{
   if(document.pointerLockElement){tevePointerLock=true;semPointerLock=false;}
   else if(tevePointerLock&&estado==='jogando'&&!MODO_TESTE&&!modoToque){
-    estado='menu';menuRetomada=true;atualizaMenu();
-    $('tela-inicio').classList.remove('escondida');
-    document.querySelector('#tela-inicio .clique').textContent='— clique pra continuar —';
+    /* sair do pointer lock (Esc) abre o painel de pausa de verdade:
+       "continuar" retoma a página em andamento, sem reiniciar */
+    alternaPausa();
   }
 });
 document.addEventListener('mousemove',e=>{
