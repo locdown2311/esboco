@@ -7410,7 +7410,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.6';
+const VERSAO_JOGO='0.7';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -15344,6 +15344,27 @@ function modeloEscudoEsboco(stats){
   }
   return g;
 }
+/* posiciona a corda da besta: puxada=1 travada na noz com virote na
+   calha; puxada=0 corda avançada depois do disparo, sem virote.
+   Os segmentos ligam as pontas do arco ao centro da corda, sem
+   atravessar o corpo nem sumir em nenhum ponto do ciclo. */
+function atualizaCordaBesta(modelo,puxada,comVirote){
+  const corda=modelo&&modelo.userData.cordaBesta;
+  if(!corda)return;
+  const zCentro=.34+( -.14-.34)*puxada;
+  [-1,1].forEach(lado=>{
+    const seg=lado<0?corda.esq:corda.dir;
+    const ponta=new THREE.Vector3(lado*.62,.035,-.02);
+    const centro=new THREE.Vector3(0,.075,zCentro);
+    const dir=new THREE.Vector3().subVectors(centro,ponta);
+    seg.position.copy(ponta).addScaledVector(dir,.5);
+    seg.scale.set(1,Math.max(.01,dir.length()),1);
+    seg.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
+      dir.normalize());
+  });
+  if(modelo.userData.viroteBesta)
+    modelo.userData.viroteBesta.visible=!!comVirote;
+}
 function modeloArma(tipo,dados){
   const g=new THREE.Group();
   /* corpo da arma em metal riscado desenhado; madeira entra nos
@@ -15488,20 +15509,32 @@ function modeloArma(tipo,dados){
       const pontaArco=new THREE.Mesh(new THREE.BoxGeometry(.16,.03,.045),matCaneta);
       pontaArco.position.set(lado*.55,.01,.045);pontaArco.rotation.y=lado*1.15;
       g.add(pontaArco);
-      /* corda da ponta do arco até a noz central */
-      const cordaSeg=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.62,5),matCaneta);
-      cordaSeg.position.set(lado*.29,.035,-.02);
-      cordaSeg.rotation.z=Math.PI/2;cordaSeg.rotation.y=lado*.24;g.add(cordaSeg);
     });
+    /* corda de verdade, em dois segmentos animáveis: nasce puxada e
+       travada na noz (estado carregado, igual no chão e na mão); ao
+       atirar avança com o virote e na recarga a mão a puxa de volta.
+       Guardada no userData pra fusão do viewmodel não a congelar. */
+    const cordaBesta={};
+    [-1,1].forEach(lado=>{
+      const seg=new THREE.Mesh(
+        new THREE.CylinderGeometry(.0075,.0075,1,5),matCaneta);
+      g.add(seg);cordaBesta[lado<0?'esq':'dir']=seg;
+      /* Object3D solto no userData = protegido da fusão do VM */
+      g.userData[lado<0?'cordaEsq':'cordaDir']=seg;});
+    g.userData.cordaBesta=cordaBesta;
     const noz=new THREE.Mesh(new THREE.BoxGeometry(.07,.06,.09),matPreto);
     noz.position.set(0,.045,-.14);g.add(noz);
+    /* virote de tinta agrupado: some no disparo e volta na recarga */
+    const virote=new THREE.Group();g.add(virote);
+    g.userData.viroteBesta=virote;
     const seta=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,.68,6),matCaneta);
-    seta.rotation.x=Math.PI/2;seta.position.set(0,.085,.06);g.add(seta);
+    seta.rotation.x=Math.PI/2;seta.position.set(0,.085,.06);virote.add(seta);
     const pontaSeta=new THREE.Mesh(new THREE.ConeGeometry(.04,.13,7),matPreto);
-    pontaSeta.rotation.x=Math.PI/2;pontaSeta.position.set(0,.085,.46);g.add(pontaSeta);
+    pontaSeta.rotation.x=Math.PI/2;pontaSeta.position.set(0,.085,.46);virote.add(pontaSeta);
     [-1,1].forEach(lado=>{
       const pena=new THREE.Mesh(new THREE.BoxGeometry(.012,.07,.14),matBranco);
-      pena.position.set(lado*.03,.1,-.24);pena.rotation.z=lado*.5;g.add(pena);});
+      pena.position.set(lado*.03,.1,-.24);pena.rotation.z=lado*.5;virote.add(pena);});
+    atualizaCordaBesta(g,1,true);
     const estribo=new THREE.Mesh(new THREE.TorusGeometry(.09,.016,6,14,Math.PI),matPreto);
     estribo.position.set(0,-.02,.42);estribo.rotation.y=Math.PI/2;
     estribo.rotation.z=Math.PI;g.add(estribo);
@@ -15834,9 +15867,9 @@ const VM3D_POSE={
   submetralhadora:{s:.6,x:.24,y:-.19,z:-1.0,ry:.44,rx:.04,rz:-.03,
     pegada:[0,-.19,-.20],gatilho:[0,-.105,-.085],mao2:[0,-.17,.3],
     raioPegada:.031},
-  besta:{s:.58,x:.22,y:-.18,z:-1.05,ry:.38,rx:.03,rz:-.02,
-    pegada:[0,-.14,-.28],gatilho:[0,-.07,-.165],mao2:[0,-.12,.18],
-    raioPegada:.027},
+  besta:{s:.5,x:.2,y:-.16,z:-1.12,ry:.3,rx:.02,rz:-.02,
+    pegada:[0,-.14,-.28],gatilho:[0,-.07,-.165],mao2:[0,-.1,.18],
+    apoio:'horizontal',raioPegada:.03},
   franco:{s:.4,x:.23,y:-.19,z:-1.12,ry:.40,rx:.03,rz:-.02,
     pegada:[0,-.18,-.36],gatilho:[0,-.115,-.245],raioPegada:.021,
     mao2:[0,-.06,.5],apoio:'horizontal'},
@@ -15856,8 +15889,8 @@ const VM3D_POSE={
   grampos:{s:.55,x:.23,y:-.21,z:-1.05,ry:.44,rx:.04,rz:-.03,
     pegada:[0,-.27,-.24],gatilho:[0,-.165,-.125],mao2:[0,-.23,.30],
     raioPegada:.031},
-  katana:{s:.48,x:.23,y:-.19,z:-1.06,ry:.36,rx:-.24,rz:-.34,
-    pegada:[0,0,-.06],mao2:[0,0,-.38],cabo:true,raioPegada:.02},
+  katana:{s:.5,x:.18,y:-.2,z:-1.05,ry:.55,rx:-.5,rz:-.55,
+    pegada:[0,0,-.1],mao2:[0,0,-.34],cabo:true,raioPegada:.024},
   garrafa:{s:.62,x:.26,y:-.2,z:-.92,ry:.4,rx:.34,rz:-.30,
     pegada:[0,-.06,0],raioPegada:.058},
   granada:{s:.52,x:.26,y:-.19,z:-.9,ry:.35,rx:.1,rz:-.15,
@@ -15865,7 +15898,7 @@ const VM3D_POSE={
   tinteiro:{s:.5,x:.26,y:-.2,z:-.92,ry:.4,rx:.08,rz:-.05,
     pegada:[0,-.12,0],raioPegada:.075}};
 const vmCena=new THREE.Scene();
-const vmCamera=new THREE.PerspectiveCamera(56,1,.05,10);
+const vmCamera=new THREE.PerspectiveCamera(50,1,.04,10);
 vmCena.add(new THREE.HemisphereLight(0xfffaf0,0xcabfa4,1.02));
 const vmSol=new THREE.DirectionalLight(0xffffff,1.22);
 vmSol.position.set(2.5,4,3);vmCena.add(vmSol);
@@ -15909,6 +15942,7 @@ function criaPernaVm(){
   return g;
 }
 const vmSoco={lado:-1,ext:0,forte:false};
+const bestaCiclo={ativo:false,t:0};
 /* Mão de pessoa desenhada em tinta, modelada para ser lida em
    primeira pessoa: palma/dorso arredondados, cinco dedos grossos e
    separados, falanges com sulco de tinta, unhas, polegar no lado
@@ -16018,7 +16052,7 @@ function antebracoVm(g,lado,pulso,apoio,saida){
   /* antebraço curto e fino: termina no cotovelo, de onde o braço
      (ombro→cotovelo, no rig do corpo) continua — nunca um cilindro
      azul gigante terminando solto no meio da tela */
-  const cotovelo=saida||V3(lado*(apoio?.2:.17),-.24,.22);
+  const cotovelo=saida||V3(lado*(apoio?.3:.28),-.42,.34);
   g.userData.antebraco={lado,pulso:pulso.clone(),cotovelo:cotovelo.clone()};
   const dirC=cotovelo.clone().sub(pulso).normalize();
   g.add(prismaVm(pulso.clone().addScaledVector(dirC,-.04),
@@ -16027,7 +16061,7 @@ function antebracoVm(g,lado,pulso,apoio,saida){
   g.add(prismaVm(pulso.clone().addScaledVector(dirC,.02),fimPunho,
     .038,.042,matUnhaVm));
   anelVm(g,fimPunho,dirC,.042,.005,matPunhoVm);
-  g.add(prismaVm(fimPunho,cotovelo,.04,.05,matMangaVm));
+  g.add(prismaVm(fimPunho,cotovelo,.03,.038,matMangaVm));
   const meio=fimPunho.clone().lerp(cotovelo,.5);
   anelVm(g,meio,dirC,.035,.0034,matContornoVm);
   const meio2=fimPunho.clone().lerp(cotovelo,.76);
@@ -16354,16 +16388,17 @@ function atualizaCorpoVm(anim){
   const pitch=(typeof jogador!=='undefined')?jogador.pitch:0;
   const olharBaixo=Math.max(0,Math.min(1.3,-pitch));
   const a=anim||{};
+  corpoVm.scale.setScalar(.75);
   corpoVm.position.set((a.swayX||0)/2600,
-    olharBaixo*.34-(a.agachamento||0)*.06-(a.morte||0)*.4
+    -.3+olharBaixo*.26-(a.agachamento||0)*.06-(a.morte||0)*.4
       +Math.sin(performance.now()*.0018)*.004*(a.fm||1),
-    olharBaixo*.05);
-  corpoVm.rotation.x=-olharBaixo*.1;
+    -.18-olharBaixo*.05);
+  corpoVm.rotation.x=-olharBaixo*.16;
   const esc=vmGrupo.scale.x||1;
-  const ombroY=-.74+corpoVm.position.y*.55;
+  const ombroY=-.7+corpoVm.position.y*.55;
   const ancoras={};
   [-1,1].forEach(lado=>{
-    ancoras[lado]=V3(lado*.5,ombroY,-.62);
+    ancoras[lado]=V3(lado*.46,ombroY,-.6);
   });
   /* mãos 3D visíveis: cotovelo real de cada antebraço montado */
   const cotovelos={};
@@ -16382,9 +16417,9 @@ function atualizaCorpoVm(anim){
   const liga=(seg,junta,lado)=>{
     const cot=cotovelos[lado];
     if(!cot){seg.visible=false;junta.visible=false;return;}
-    posicionaSegmentoVm(seg,ancoras[lado],cot,.04*esc);
+    posicionaSegmentoVm(seg,ancoras[lado],cot,.028*esc);
     junta.position.copy(cot);
-    junta.scale.set(.05*esc,.047*esc,.05*esc);junta.visible=true;
+    junta.scale.set(.04*esc,.038*esc,.04*esc);junta.visible=true;
   };
   liga(bracosVm.esq,bracosVm.cotoveloEsq,-1);
   liga(bracosVm.dir,bracosVm.cotoveloDir,1);
@@ -16510,7 +16545,13 @@ function montaViewmodel3d(chave){
     maoEsq.position.copy(pontoPegada(pose.mao2));
     orientaMaoVm(maoEsq,suporte,pose,true);
     vmGrupo.add(maoEsq);
+    /* mãos vivas pra recarga da besta e guarda da katana: userData
+       com Object3D é protegido da fusão do viewmodel */
+    suporte.userData.maoEsq=maoEsq;
+    suporte.userData.maoEsqBase=maoEsq.position.clone();
   }
+  suporte.userData.maoDir=maoDir;
+  suporte.userData.maoDirBase=maoDir.position.clone();
   fundeViewmodel();
 }
 function fundeViewmodel(){
@@ -16715,6 +16756,50 @@ function desenhaViewmodel3d(anim){
       const mv=vm3dArma.modelo.userData.movel;
       mv.mesh.position.z=mv.baseZ-(a.recuo||0)*mv.amp;
     }
+    /* besta: corda avança no disparo, mão esquerda puxa de volta
+       até travar e o virote de tinta volta pra calha */
+    if(vm3dArma&&tipo==='besta'){
+      const maoEsq=vm3dArma.suporte.userData.maoEsq;
+      const base=vm3dArma.suporte.userData.maoEsqBase;
+      if(bestaCiclo.ativo){
+        bestaCiclo.t+=dtVm;
+        const t=bestaCiclo.t;
+        let puxada,comVirote=false;
+        if(t<.09){puxada=1-t/.09;}
+        else if(t<.34){puxada=0;}
+        else if(t<1.0){
+          const u=(t-.34)/.66;
+          puxada=u*u*(3-2*u);
+          comVirote=u>.82;
+        }else{puxada=1;comVirote=true;bestaCiclo.ativo=false;}
+        atualizaCordaBesta(vm3dArma.modelo,puxada,comVirote);
+        if(maoEsq&&base){
+          if(t>=.34&&t<1.0){
+            const u=(t-.34)/.66;
+            const vai=Math.sin(Math.min(1,u*1.15)*Math.PI);
+            maoEsq.position.set(
+              base.x*.35,base.y+.1*vai,base.z-.3*vai+.12*u);
+          }else maoEsq.position.copy(base);
+        }
+      }else{
+        atualizaCordaBesta(vm3dArma.modelo,1,true);
+        if(maoEsq&&base)maoEsq.position.copy(base);
+      }
+    }
+    /* katana: guarda viva no idle e arco de corte legível, sem a
+       lâmina atravessar a tela nem o corpo */
+    if(vm3dArma&&tipo==='katana'){
+      if(vm.acao==='golpe-katana'&&vm.t<1){
+        const arco=Math.sin(vm.t*Math.PI);
+        vmGrupo.rotation.z-=arco*.5;
+        vmGrupo.rotation.x-=arco*.28;
+        vmGrupo.position.x-=arco*.09;
+        vmGrupo.position.y+=arco*.05;
+      }else if(!config.reduzirMovimento){
+        vmGrupo.rotation.z+=Math.sin(tResp*.9)*.012;
+        vmGrupo.position.y+=Math.sin(tResp*1.3)*.004;
+      }
+    }
   }
   if(vm3dArma&&vm3dArma.modelo.userData.canos){
     const giro=(typeof giroMinigun!=='undefined'?giroMinigun:0);
@@ -16730,7 +16815,7 @@ function desenhaViewmodel3d(anim){
     vmGrupo.position.y-=.34;
   /* corpo acompanha o olhar: pra baixo, torso/pernas entram em
      quadro junto com os braços, sem desconectar do ombro */
-  vmGrupo.rotation.x+=Math.max(-.3,Math.min(.22,-jogador.pitch*.2));
+  vmGrupo.rotation.x+=Math.max(-.2,Math.min(.16,-jogador.pitch*.14));
   atualizaCorpoVm(a);
   vmCamera.aspect=innerWidth/Math.max(1,innerHeight);
   vmCamera.updateProjectionMatrix();
@@ -21272,7 +21357,7 @@ function pegaArma(p){
       L('de munição','ammo')+' · '+jogador.arma.municao+'/'+teto,true);
     atualizaHud();return true;
   }
-  if(jogador.arma.tipo!=='punho'){ /* troca: larga a atual ao lado, assentada */
+  if(jogador.arma.tipo!=='punho'&&!modoEstande){ /* troca: larga a atual ao lado, assentada; no estande ela volta pra prateleira, sem pilha no chão */
     const frente=direcaoOlhar();frente.y=0;
     if(frente.lengthSq()>.01)frente.normalize();
     const [lx,lz]=ajustaPosicaoItem(
@@ -24209,8 +24294,11 @@ function acaoJogador(){
     ruido(.08,900,.16,'bandpass');
     dispara(origem,dirMira,38,true,{dano:2,perfura:2,fonte:'besta',
       danoMembro:2.2,gravidade:4.6,forma:'lasca'});
+    bestaCiclo.ativo=true;bestaCiclo.t=0;
     setTimeout(()=>{if(estado==='jogando'){
-      ruido(.12,700,.18,'bandpass');animaMao('recarregar',.55);}},340);
+      ruido(.22,520,.14,'bandpass');animaMao('recarregar',.66);}},340);
+    setTimeout(()=>{if(estado==='jogando'){
+      ruido(.05,2400,.22);ruido(.07,900,.12,'bandpass');}},990);
   }else if(a.tipo==='revolver'){somRevolver();recuo=.85;
     jogador.pitch=clamp(jogador.pitch+.012,-1.35,1.35);
     dispara(origem,dirMira,62,true,{dano:1.15,fonte:'revolver',
@@ -29387,10 +29475,26 @@ function atualizaBalas(dtg){
              opacidade:b.doJogador?.48:.4});
         }
         if(b.fonte==='besta'&&b.doJogador){
-          const [vx,vz]=ajustaPosicaoItem(imp.ponto.x,imp.ponto.z);
-          criaPegavel('besta',1,new THREE.Vector3(vx,
-            alturaSuperficie(vx,vz,2.45),vz),
-            {cairDe:Math.max(.1,imp.ponto.y-.2)});
+          /* flecha de tinta fincada onde pegou — nunca outra besta
+             pegável (era isso que empilhava bestas no estande) */
+          const flecha=new THREE.Group();
+          const hasteF=new THREE.Mesh(
+            new THREE.CylinderGeometry(.016,.016,.62,6),matCaneta);
+          hasteF.rotation.x=Math.PI/2;flecha.add(hasteF);
+          const pontaF=new THREE.Mesh(
+            new THREE.ConeGeometry(.04,.13,7),matPreto);
+          pontaF.rotation.x=Math.PI/2;pontaF.position.z=.36;
+          flecha.add(pontaF);
+          [-1,1].forEach(lado=>{
+            const penaF=new THREE.Mesh(
+              new THREE.BoxGeometry(.012,.07,.14),matBranco);
+            penaF.position.set(lado*.03,.015,-.26);
+            penaF.rotation.z=lado*.5;flecha.add(penaF);});
+          flecha.position.copy(imp.ponto)
+            .addScaledVector(b.vel.clone().normalize(),-.3);
+          flecha.lookAt(imp.ponto.clone().add(b.vel));
+          scene.add(flecha);
+          temporarios.push({mesh:flecha,colisor:null,timer:7});
         }
         if(b.fonte==='grampos'&&b.doJogador){
           const grampo=new THREE.Mesh(geoGrampo,matCaneta);
