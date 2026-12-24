@@ -7411,7 +7411,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.10';
+const VERSAO_JOGO='0.11';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -15961,45 +15961,45 @@ function modeloArmaProcedural(tipo,dados){
    Fallback procedural imediato para 'desenhada', 'borracha' ou se os
    dados nao tiverem sido carregados (ex.: harness de testes em Node). */
 const MESHY_POSE_GERAL={
-  pistola:         {s:.82,x:.29,y:-.17,z:-.95,ry:.5,rx:.05,rz:-.03,
+  pistola:         {s:.70,x:.25,y:-.18,z:-1.06,ry:.20,rx:.03,rz:-.02,
     pegada:[0,-.189,-.08],gatilho:[0,-.065,.065],raioPegada:.036},
-  revolver:        {s:.78,x:.29,y:-.17,z:-.98,ry:.5,rx:.04,rz:-.03,
+  revolver:        {s:.66,x:.25,y:-.18,z:-1.08,ry:.20,rx:.03,rz:-.02,
     pegada:[0,-.138,-.042],gatilho:[0,-.065,.01],raioPegada:.035},
-  escopeta:        {s:.66,x:.23,y:-.19,z:-1.0,ry:.42,rx:.04,rz:-.03,
+  escopeta:        {s:.56,x:.21,y:-.20,z:-1.10,ry:.17,rx:.03,rz:-.02,
     pegada:[0,-.105,-.244],gatilho:[0,-.065,-.05],raioPegada:.028,
     mao2:[0,-.02,.5],apoio:'horizontal'},
-  submetralhadora: {s:.76,x:.24,y:-.18,z:-.96,ry:.44,rx:.04,rz:-.03,
+  submetralhadora: {s:.64,x:.22,y:-.19,z:-1.06,ry:.18,rx:.03,rz:-.02,
     pegada:[0,-.11,-.017],gatilho:[0,-.055,.065],mao2:[0,-.01,.335],
     raioPegada:.033},
-  besta:           {s:.66,x:.2,y:-.16,z:-1.08,ry:.3,rx:.02,rz:-.02,
+  besta:           {s:.56,x:.19,y:-.17,z:-1.16,ry:.14,rx:.02,rz:-.01,
     pegada:[0,-.128,-.002],gatilho:[0,-.075,.09],mao2:[0,-.03,.25],
     apoio:'horizontal',raioPegada:.03},
-  franco:          {s:.56,x:.23,y:-.19,z:-1.08,ry:.40,rx:.03,rz:-.02,
+  franco:          {s:.47,x:.21,y:-.20,z:-1.16,ry:.16,rx:.02,rz:-.01,
     pegada:[0,-.138,-.027],gatilho:[0,-.065,.07],raioPegada:.022,
     mao2:[0,-.03,.4],apoio:'horizontal'},
-  minigun:         {s:.60,x:.23,y:-.22,z:-1.08,ry:.42,rx:.03,rz:-.02,
+  minigun:         {s:.50,x:.21,y:-.23,z:-1.16,ry:.17,rx:.02,rz:-.01,
     pegada:[0,-.14,-.04],gatilho:[0,-.03,.05],raioPegada:.029,
     mao2:[0,.19,.36],apoio:'alca'},
-  marreta:         {s:.54,x:.23,y:-.19,z:-1.06,ry:.24,rx:-.24,rz:-.24,
+  marreta:         {s:.46,x:.21,y:-.20,z:-1.12,ry:.14,rx:-.18,rz:-.18,
     pegada:[0,0,-.14],mao2:[0,0,.30],cabo:true,raioPegada:.034},
-  taco:            {s:.44,x:.23,y:-.19,z:-1.08,ry:.2,rx:-.26,rz:-.26,
+  taco:            {s:.38,x:.21,y:-.20,z:-1.12,ry:.12,rx:-.20,rz:-.20,
     pegada:[0,0,-.12],mao2:[0,0,.20],cabo:true,raioPegada:.03},
-  chamas:          {s:.62,x:.25,y:-.18,z:-1.0,ry:.44,rx:.04,rz:-.03,
+  chamas:          {s:.52,x:.22,y:-.19,z:-1.10,ry:.18,rx:.03,rz:-.02,
     pegada:[0,-.207,-.022],gatilho:[0,-.11,.07],mao2:[0,-.06,.53],
     raioPegada:.027},
-  tinta:           {s:.68,x:.25,y:-.17,z:-.98,ry:.44,rx:.04,rz:-.03,
+  tinta:           {s:.57,x:.22,y:-.18,z:-1.08,ry:.18,rx:.03,rz:-.02,
     pegada:[0,-.148,-.026],gatilho:[0,-.11,.045],mao2:[0,-.05,.3],
     raioPegada:.028},
-  grampos:         {s:.62,x:.23,y:-.21,z:-1.0,ry:.44,rx:.04,rz:-.03,
+  grampos:         {s:.52,x:.21,y:-.22,z:-1.10,ry:.18,rx:.03,rz:-.02,
     pegada:[0,-.262,-.01],gatilho:[0,-.15,.13],mao2:[0,-.18,.38],
     raioPegada:.033},
-  katana:          {s:.60,x:.18,y:-.2,z:-1.05,ry:.55,rx:-.5,rz:-.55,
+  katana:          {s:.50,x:.17,y:-.21,z:-1.12,ry:.30,rx:-.38,rz:-.42,
     pegada:[0,0,-.15],mao2:[0,0,-.28],cabo:true,raioPegada:.028},
-  garrafa:         {s:.78,x:.26,y:-.2,z:-.92,ry:.4,rx:.34,rz:-.30,
+  garrafa:         {s:.58,x:.23,y:-.21,z:-1.02,ry:.22,rx:.26,rz:-.22,
     pegada:[0,-.04,0],raioPegada:.055},
-  granada:         {s:.72,x:.26,y:-.19,z:-.9,ry:.35,rx:.1,rz:-.15,
+  granada:         {s:.54,x:.23,y:-.20,z:-1.0,ry:.20,rx:.08,rz:-.12,
     pegada:[0,-.03,0],raioPegada:.07},
-  tinteiro:        {s:.72,x:.26,y:-.2,z:-.92,ry:.4,rx:.08,rz:-.05,
+  tinteiro:        {s:.54,x:.23,y:-.21,z:-1.02,ry:.22,rx:.06,rz:-.04,
     pegada:[0,-.05,0],raioPegada:.075}};
 
 const _meshyCacheGeo=new Map(),_meshyCacheMat=new Map(),_meshyCacheTex=new Map(),
@@ -16202,13 +16202,13 @@ const vmRecorte=new THREE.DirectionalLight(0x9fc0ff,.38);
 vmRecorte.position.set(2.5,2,-3);vmCena.add(vmRecorte);
 const vmGrupo=new THREE.Group();vmCena.add(vmGrupo);
 /* pele de papel desenhada: clara e facetada, sem virar bola bege */
-const matPeleVm=new THREE.MeshLambertMaterial({color:0xf3e9d4,flatShading:true});
+const matPeleVm=new THREE.MeshLambertMaterial({color:0x2e63c8,flatShading:true}); /* mão azul de caneta, padrão do jogador */
 const matMangaVm=new THREE.MeshLambertMaterial({color:0x2456a6,flatShading:true});
 const matPunhoVm=new THREE.MeshLambertMaterial({color:COR.caneta});
 const matContornoVm=new THREE.LineBasicMaterial({color:0x23211d,
   transparent:true,opacity:.42});
-const matPeleSombraVm=new THREE.MeshLambertMaterial({color:0xdcc7a2,flatShading:true});
-const matUnhaVm=new THREE.MeshLambertMaterial({color:0xfffaf0});
+const matPeleSombraVm=new THREE.MeshLambertMaterial({color:0x1d448f,flatShading:true});
+const matUnhaVm=new THREE.MeshLambertMaterial({color:0xbcd4ff});
 const matLinhaVm=new THREE.MeshBasicMaterial({color:0x2b2723});
 /* cunha suave: só para peças que precisam afunilar sem virar bloco */
 function cunhaVm(rPonta,rBase,comp,x,y,z,rx,ry,rz,escX,escZ,mat){
@@ -16283,7 +16283,7 @@ function anelVm(g,centro,dir,raio,tubo,mat){
 /* dedo com falanges grossas, nós, sulcos e unha. A normal da unha é
    explícita porque ela muda entre mão aberta, punho e pegada. */
 function dedoVm(g,pontos,r0,opcoes){
-  opcoes=opcoes||{};
+  opcoes=opcoes||{};r0*=1.22; /* dedo com volume, nunca palito esquelético */
   /* comprimento TOTAL travado: dedo nenhum passa de .3 de caminho;
      se as âncoras vierem longe, o dedo inteiro encolhe em direção à
      base e dobra — nunca estica como poste, em nenhuma arma */
@@ -16472,7 +16472,7 @@ function criaMaoPegadaVm(lado,escala,opcoes){
      pra frente — nada de esfera gigante embaixo da arma. */
   const raio=opcoes.raio||.036;
   const dorsoX=lado*(raio+.018);
-  dorsoVm(g,lado,V3(dorsoX,-.004,.032),[.037,.08,.053],
+  dorsoVm(g,lado,V3(dorsoX,-.004,.032),[.044,.09,.06],
     [0,0,lado*-.08]);
   /* calcanhar da palma encostado no backstrap, abaixo do dorso */
   g.add(esferaVm(lado*raio*.42,-.06,.04,.034,.04,.034,matPeleVm));
@@ -16813,7 +16813,7 @@ function montaViewmodel3d(chave){
     return p.add(suporte.position);
   };
   /* mão proporcional à arma: nunca maior que a empunhadura pede */
-  const escalaMao=Math.min(.66,Math.max(.54,.5+pose.s*.22));
+  const escalaMao=Math.min(.72,Math.max(.58,.54+pose.s*.24));
   const raioMao=(pose.raioPegada||.034)/escalaMao;
   const maoDir=criaMaoPegadaVm(1,escalaMao,{
     gatilho:!!pose.gatilho,raio:raioMao,cabo:!!pose.cabo});
@@ -16887,6 +16887,19 @@ const PERFIL_ANIM_VM={
   granada:{saque:1.2,recarga:.6,arremesso:1.15,coronha:.7},
   tinteiro:{saque:1,recarga:.8,arremesso:.9,coronha:.8}};
 let vmRecuoParede=0;
+/* recuo com assinatura por arma: sobe (rot), empurra (z) e demora
+   (recuperação) diferentes; a mão acompanha porque arma e mãos
+   vivem no mesmo vmGrupo */
+const PERFIL_RECUO_VM={
+  pistola:{rot:1,z:1},revolver:{rot:1.25,z:1.1},
+  escopeta:{rot:1.7,z:1.9},submetralhadora:{rot:.55,z:.6},
+  besta:{rot:.5,z:.7},franco:{rot:1.9,z:2.2},
+  minigun:{rot:.45,z:.8},marreta:{rot:.8,z:.6},
+  chamas:{rot:.4,z:.5},tinta:{rot:.6,z:.7},
+  grampos:{rot:.9,z:1},katana:{rot:.7,z:.4},
+  taco:{rot:.7,z:.4},garrafa:{rot:.5,z:.4},
+  granada:{rot:.5,z:.4},tinteiro:{rot:.5,z:.4}};
+let vmYawAnt=null,vmPitchAnt=null,vmSwayLagX=0,vmSwayLagY=0,vmBobT=0;
 const _vmOlhar=new THREE.Vector3(),_vmFim=new THREE.Vector3();
 function desenhaViewmodel3d(anim){
   const ferramenta=vm.ferramenta&&performance.now()<vm.ferramentaAte
@@ -16938,9 +16951,12 @@ function desenhaViewmodel3d(anim){
       animRotX=.24*(1-vm.t)*(1-vm.t);
     }
   }
+  const segurando=(typeof fontesTiroSegurado!=='undefined'&&
+    fontesTiroSegurado.size>0);
   const miraAssenta=(estado==='jogando'&&chave&&chave!=='punho')
-    ?clamp(1-escalaTempo*2.2,0,1)*.35:0;
-  animX-=miraAssenta*.045;animY+=miraAssenta*.018;
+    ?Math.max(clamp(1-escalaTempo*2.2,0,1)*.35,segurando?.8:0):0;
+  /* mirar: arma desliza pro centro e sobe até a mira alinhar */
+  animX-=miraAssenta*.11;animY+=miraAssenta*.045;
   const estreito=chave!=='punho'&&vmCamera.aspect<1?-(.1*(1-vmCamera.aspect)+.02):0;
   /* parede/cobertura colada na cara: a arma recua e abaixa um fio
      em vez de atravessar a geometria (viewmodel é cena separada).
@@ -16956,16 +16972,33 @@ function desenhaViewmodel3d(anim){
   }
   vmRecuoParede+=(alvoRecuoParede-vmRecuoParede)*
     Math.min(1,dtVmSaque*10);
+  /* sway com atraso: a arma persegue o olhar; bob pelo passo real */
+  if(vmYawAnt===null){vmYawAnt=jogador.yaw;vmPitchAnt=jogador.pitch;}
+  let dYaw=jogador.yaw-vmYawAnt;
+  if(dYaw>Math.PI)dYaw-=Math.PI*2;if(dYaw<-Math.PI)dYaw+=Math.PI*2;
+  const dPitch=jogador.pitch-vmPitchAnt;
+  vmYawAnt=jogador.yaw;vmPitchAnt=jogador.pitch;
+  const kSway=Math.min(1,dtVmSaque*9);
+  vmSwayLagX+=(clamp(dYaw*1.4,-.05,.05)-vmSwayLagX)*kSway;
+  vmSwayLagY+=(clamp(-dPitch*1.1,-.04,.04)-vmSwayLagY)*kSway;
+  const velJog=(jogador.vel?Math.hypot(jogador.vel.x,jogador.vel.z):0);
+  vmBobT+=dtVmSaque*(2.2+velJog*1.9);
+  const bobAmp=config.reduzirMovimento?0:clamp(velJog/6,0,1)*.012;
+  const bobX=Math.sin(vmBobT)*bobAmp,bobY=-Math.abs(Math.cos(vmBobT))*bobAmp;
+  const perfilRecuo=PERFIL_RECUO_VM[tipo]||{rot:1,z:1};
+  const recuoVm=(a.recuo||0);
   vmGrupo.position.set(
-    (a.vmX||0)/1150+(a.swayX||0)/1400+estreito+balancoX+animX,
+    (a.vmX||0)/1150+(a.swayX||0)/1400+estreito+balancoX+animX
+      +vmSwayLagX+bobX,
     -(a.vmY||0)/1150-(a.swayY||0)/1400+estreito*.35+balancoY+animY
       -(a.agachamento||0)*.05-(a.morte||0)*.55-(1-saque)*.16
-      -vmRecuoParede*.07,
-    (a.recuo||0)*.055+(1-saque)*.05+vmRecuoParede*.17);
-  vmGrupo.rotation.set((a.recuo||0)*.16+(1-saque)*.38+animRotX+
+      -vmRecuoParede*.07+vmSwayLagY+bobY,
+    recuoVm*.055*perfilRecuo.z+(1-saque)*.05+vmRecuoParede*.17);
+  vmGrupo.rotation.set(recuoVm*.16*perfilRecuo.rot+(1-saque)*.38+animRotX+
       vmRecuoParede*.2+Math.sin(tResp*.72)*.006*respira,
-    (a.vmRot||0)*Math.PI/180*.55,
-    -(a.vmRot||0)*Math.PI/180*.7+animRotZ);
+    (a.vmRot||0)*Math.PI/180*.55+vmSwayLagX*1.6,
+    -(a.vmRot||0)*Math.PI/180*.7+animRotZ+vmSwayLagX*.9
+      +Math.sin(vmBobT)*bobAmp*.7);
   const esc=(a.vmEsc||1)*(vmCamera.aspect<1?Math.max(.5,Math.min(.8,.3+vmCamera.aspect*.5)):1);
   vmGrupo.scale.setScalar(esc);
   if(vm3dPunhos){
@@ -17040,7 +17073,23 @@ function desenhaViewmodel3d(anim){
     if(typeof fontesTiroSegurado!=='undefined'&&fontesTiroSegurado.size)
       pressaoGatilho=Math.max(pressaoGatilho,.78);
     pressaoGatilho=Math.max(0,pressaoGatilho-dtVm*7);
+    if(vm.acao==='recarregar'&&vm.t<1)pressaoGatilho=0;
     if(vm3dIndice)vm3dIndice.rotation.x=-pressaoGatilho*.38;
+    if(vm3dArma&&tipo!=='besta'){
+      const sup=vm3dArma.suporte;
+      const maoEsq=sup.userData.maoEsq,baseE=sup.userData.maoEsqBase;
+      const maoDir=sup.userData.maoDir,baseD=sup.userData.maoDirBase;
+      if(vm.acao==='recarregar'&&vm.t<1){
+        const c=Math.sin(vm.t*Math.PI);
+        if(maoEsq&&baseE)maoEsq.position.set(
+          baseE.x+.05*c,baseE.y-.17*c,baseE.z+.1*c);
+        if(maoDir&&baseD)maoDir.position.set(
+          baseD.x,baseD.y-.02*c,baseD.z+.02*c);
+      }else{
+        if(maoEsq&&baseE&&tipo!=='katana')maoEsq.position.copy(baseE);
+        if(maoDir&&baseD)maoDir.position.copy(baseD);
+      }
+    }
     if(vm3dArma&&vm3dArma.modelo.userData.gatilhoMesh){
       const gm=vm3dArma.modelo.userData.gatilhoMesh;
       gm.position.z=gm.userData.baseZ-pressaoGatilho*.014;

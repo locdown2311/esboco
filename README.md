@@ -2,7 +2,13 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.10** (exibida no menu principal do jogo).
+Versão atual: **0.11** (exibida no menu principal do jogo).
+
+## 0.11
+
+- Pacote "arma na mão de verdade" sobre a main pós-PR #12: âncora de pegada refeita nas 16 armas Meshy (arma menor, mais longe, eixo alinhado à mira), mão azul de caneta com volume e cinco dedos grossos enrolando no cabo, polegar no lado certo, mão de apoio onde a arma pede e indicador no gatilho apertando com o tiro e soltando na recarga.
+- Posição/escala por arma sem cobrir metade da tela; balanço pelo passo, sway com atraso ao virar o olhar e mirar deslizando a arma para o centro.
+- Recuo com assinatura por arma (pistola sobe, escopeta/franco empurram forte, SMG/minigun tremem) com a mão acompanhando; sacar/trocar/recarregar com a mão de apoio trabalhando.
 
 ## 0.10
 
