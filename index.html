@@ -2651,6 +2651,7 @@
   especiais de pé no chão: <b>minigun</b> aquece antes de cuspir (ataca no superaquecimento) · <b>marreteiro</b> telegrafa e prende a marreta no chão · laser do <b>franco</b>, marcador da <b>granada</b> e jato do <b>incendiário</b> dá pra sair da frente · <b>escudeiro/Apagador</b> só bloqueiam de frente · <b>Carimbador</b> grampos · <b>Costureiro</b> agulha · <b>Dobrador</b> leque de papel<br>
   <b>tinteiro:</b> coleta tinta · <b>N</b> cria munição (25) · <b>V</b> parede desenhada (25) · <b>segura Z</b> mira o <b>traço sólido</b> (ponte/rampa pisável, solta pra desenhar) · <b>Y</b> palavra de poder · <b>T</b> dobra a página nos cantos marcados<br>
   cabeça arranca e mata · tiro no braço/perna <b>arranca o membro</b> &nbsp;·&nbsp; R recomeça &nbsp;·&nbsp; P pausa/config &nbsp;·&nbsp; H modo foto</p>
+  <p class="clique" id="menu-clique">— clique pra desenhar —</p>
   <div id="menu-paginas"></div>
   <p id="menu-recorde" style="font-size:19px;opacity:.8"></p>
 </div>
@@ -7437,11 +7438,8 @@ function leGamepad(){
    clique atira, em vez de voltar pro menu e ficar injogável */
 let semPointerLock=false,tevePointerLock=false;
 let mouseSemTrava={x:innerWidth/2,y:innerHeight/2};
-function marcaSemPointerLock(aposRetomada){
-  /* depois de uma retomada explícita (pausa → continuar), o navegador
-     pode recusar o pointer lock por um curto cooldown; nesse caso libera
-     a mira por borda em vez de deixar o jogador sem mira nem tiro */
-  if((tevePointerLock&&!aposRetomada)||semPointerLock)return;
+function marcaSemPointerLock(){
+  if(tevePointerLock||semPointerLock)return;
   semPointerLock=true;
   if(typeof recado==='function'&&typeof L==='function')
     recado(L('sem trava de mouse aqui: mira movendo o mouse pras bordas, clique atira.',
@@ -12563,6 +12561,10 @@ function aplicaIdioma(){
     '<span class="chave azul">'+L('azul: você','blue: you')+'</span>'+
     '<span class="chave perigo">▲ '+L('vermelho: perigo','red: danger')+'</span>'+
     '<span class="chave marca">◆ '+L('amarelo: objetivo','yellow: objective')+'</span>';
+  const clique=$('menu-clique');
+  if(clique)clique.textContent=(typeof modoToque!=='undefined'&&modoToque)
+    ?L('— toque pra desenhar —','— tap to draw —')
+    :L('— clique pra desenhar —','— click to draw —');
   const bi=$('btn-infinito');
   if(bi)bi.textContent=L('∞ folha frenética (mapa grande, ondas sem fim)',
     '∞ frantic sheet (big map, endless waves)');
@@ -32971,11 +32973,11 @@ function fechaPausa(voltar){
     $('btn-continuar').textContent=L('continuar','continue');
     $('btn-recomecar').style.display='';
     $('btn-foto').style.display='';
-    if(voltar&&estado==='jogando'&&!MODO_TESTE)(()=>{try{const p=$('jogo').requestPointerLock();if(p&&p.catch)p.catch(()=>marcaSemPointerLock(true));}catch(e){marcaSemPointerLock(true);}})();
+    if(voltar&&estado==='jogando'&&!MODO_TESTE)(()=>{try{const p=$('jogo').requestPointerLock();if(p&&p.catch)p.catch(()=>marcaSemPointerLock());}catch(e){}})();
     return;
   }
   if(estado==='pausado')estado='jogando';
-  if(voltar&&!MODO_TESTE)(()=>{try{const p=$('jogo').requestPointerLock();if(p&&p.catch)p.catch(()=>marcaSemPointerLock(true));}catch(e){marcaSemPointerLock(true);}})();
+  if(voltar&&!MODO_TESTE)(()=>{try{const p=$('jogo').requestPointerLock();if(p&&p.catch)p.catch(()=>marcaSemPointerLock());}catch(e){}})();
 }
 function ligaPausa(){
   const sens=$('cfg-sens'),vol=$('cfg-volume');
@@ -33318,6 +33320,8 @@ function ligaToque(){
     'joystick anda &nbsp;·&nbsp; arrasta o dedo pra mirar &nbsp;·&nbsp; <b>atirar</b> atira / soca &nbsp;·&nbsp; <b>soco</b> soco/coronhada e contra-ataque<br>'+
     '<b>jogar</b> arremessa a arma &nbsp;·&nbsp; <b>pegar</b> recolhe &nbsp;·&nbsp; <b>pular</b> pula · <b>dash</b> avança &nbsp;·&nbsp; <b>apagar</b> usa a borracha &nbsp;·&nbsp; <b>desenhar</b> rabisca tua arma (1 tiro)<br>'+
     '<b>tinteiro:</b> coleta tinta · <b>munição</b> cria munição · <b>parede</b> levanta cobertura (25) · <b>segura traço</b> mira a ponte/rampa e solta pra desenhar · <b>agachar</b> pega cobertura · <b>palavra</b> usa palavra de poder · <b>dobrar</b> dobra a página no canto marcado · tiro no braço/perna arranca o membro';
+  const cliqueMenu=document.querySelector('#tela-inicio .clique');
+  if(cliqueMenu)cliqueMenu.textContent='— toque pra desenhar —';
   const joy=$('joy'),bola=$('joy-bola');let joyId=null,olharId=null,ultimoOlhar=null;
   joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;
     joy.setPointerCapture(e.pointerId);moveJoy(e);});
@@ -35716,10 +35720,6 @@ function atualizaMenu(){
       salva.pagina+' · '+nomePagina(FASES[salva.pagina-1]);
     cont.addEventListener('click',e=>{e.stopPropagation();
       iniciaAudio();tutorialForcado=false;
-      /* se já havia uma partida em andamento interrompida (perda do
-         pointer lock), "continuar" retoma o estado atual — não reinicia
-         a página a partir do save */
-      if(menuRetomada){menuRetomada=false;entra();return;}
       if(!continuaCampanha()){atualizaMenu();return;}
       entraNoJogo();});
     principal.appendChild(cont);
@@ -36134,6 +36134,10 @@ function atualizaMenu(){
           const d=DESBLOQUEIOS.find(x=>x.id===id);
           return d?L(d.nome,d.nomeEn):id;}).join(', '));
     $('menu-recorde').textContent=partes.slice(0,3).join(' · ');
+    const cliqueMenu=$('menu-clique');
+    if(cliqueMenu&&!menuRetomada)cliqueMenu.textContent=salva
+      ?L('— clique pra continuar —','— click to continue —')
+      :L('— clique pra jogar —','— click to play —');
   }catch(e){}
 }atualizaMenu();
 $('tela-fim').addEventListener('click',entra);
@@ -36198,14 +36202,14 @@ $('btn-compartilhar').addEventListener('click',e=>{
 document.addEventListener('pointerlockerror',()=>{
   /* iframe/link compartilhado sem permissão de pointer lock:
      continua jogando com mira pela posição do mouse */
-  if(!MODO_TESTE&&!modoToque)marcaSemPointerLock(estado==='jogando');
+  if(!MODO_TESTE&&!modoToque)marcaSemPointerLock();
 });
 document.addEventListener('pointerlockchange',()=>{
   if(document.pointerLockElement){tevePointerLock=true;semPointerLock=false;}
   else if(tevePointerLock&&estado==='jogando'&&!MODO_TESTE&&!modoToque){
-    /* sair do pointer lock (Esc) abre o painel de pausa de verdade:
-       "continuar" retoma a página em andamento, sem reiniciar */
-    alternaPausa();
+    estado='menu';menuRetomada=true;atualizaMenu();
+    $('tela-inicio').classList.remove('escondida');
+    document.querySelector('#tela-inicio .clique').textContent='— clique pra continuar —';
   }
 });
 document.addEventListener('mousemove',e=>{
