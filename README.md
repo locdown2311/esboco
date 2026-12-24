@@ -2,7 +2,12 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.6** (exibida no menu principal do jogo).
+Versão atual: **0.7** (exibida no menu principal do jogo).
+
+## 0.7
+
+- Besta de lápis refeita: corda animada de verdade (avança no disparo, mão esquerda puxa de volta até travar com som de tensão e clique), virote de tinta some ao atirar e volta na recarga, e o impacto finca a flecha de tinta onde pegou — nunca nasce outra besta pegável (era isso que empilhava bestas no estande). No estande, trocar de arma devolve a atual pra prateleira em vez de largar no chão.
+- Pegada da besta e da katana refeitas (mesmo modelo do chão/prateleira), braços proporcionais sem tubo azul gigante, FOV do viewmodel revisado e corpo/pernas corretos ao olhar pra baixo. Katana com guarda viva e arco de corte legível.
 
 ## 0.6
 
