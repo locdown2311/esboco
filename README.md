@@ -28,4 +28,5 @@ Versão atual: **0.10** (exibida no menu principal do jogo).
 - Cada versão nova, do Igor ou do Matheus, entra por branch + pull request.
 - O PR é aprovado ou não para verificar conflitos antes de ir para a `main`.
 - A cada versão nova, o número exibido no menu incrementa: 0.5, 0.6, 0.7...
-- O jogo é um arquivo único: `index.html` (Three.js embutido).
+- O jogo é um arquivo único: `index.html` (Three.js embutido). **A partir da 0.10**, `index.html` usa também o `assets/meshy-dados.js` (modelos low-poly do Meshy embutidos, para funcionar em `http://` e `file://`); leve a pasta `assets/` junto. Se o arquivo não existir, o jogo cai automaticamente nos modelos procedurais antigos.
+- Para editar o jogo mais rápido, consulte o [mapeamento.md](mapeamento.md): mapa de funções/linhas do `index.html`, sistema de armas 3D, perks, saves (`localStorage`) e dicas de debug.
