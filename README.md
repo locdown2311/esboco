@@ -2,7 +2,14 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.7** (exibida no menu principal do jogo).
+Versão atual: **0.10** (exibida no menu principal do jogo).
+
+## 0.10
+
+- Modelos 3D das armas refeitos no Meshy em estilo low-poly (Smart Topology, ~2,4k–7,3k triângulos por modelo), com paleta focada em preto, branco e azul cobalto. São 16 armas/objetos refeitos: pistola, revólver, escopeta, submetralhadora, besta, franco (sniper), minigun, marreta, katana, taco de sinuca, grampeador, tinta, lança-chamas, garrafa, granada e tinteiro. A arma `desenhada` (extrudada do traço do jogador) e a `borracha` seguem procedurais, assim como o cenário e as mãos.
+- Mesmo modelo na mão do jogador, no chão/prateleira, na mão dos inimigos e na folha de armas (agora com os 16 itens). Carregamento síncrono via dados embutidos em `assets/meshy-dados.js` (funciona em `http://` e `file://`, sem `fetch`/CORS), com fallback procedural automático caso o arquivo de dados não esteja presente.
+- Efeitos preservados nos novos modelos: corda animada e virote da besta na linha da 0.7, giro dos canos e aquecimento só do material dos canos na minigun, pegadas das mãos e dedo do gatilho ajustados em cada arma.
+- Perks de presente da página: perks que não acumulam deixam de ser oferecidos repetidamente quando já foram escolhidos/adquiridos na mesma run (ex.: ricochete repetido), ampliando a variedade real das opções.
 
 ## 0.7
 

@@ -7402,6 +7402,7 @@ three/build/three.module.js:
 */
 
 </script>
+<script src="assets/meshy-dados.js"></script>
 <script>
 'use strict';
 /* ================= ESBOÇO — 25 páginas, 6 capítulos + Folhas Arrancadas + folha infinita ================= */
@@ -7410,7 +7411,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.7';
+const VERSAO_JOGO='0.10';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -13405,63 +13406,110 @@ const RUN_PADRAO={recargaMult:1,dashMult:1,danoDesenho:0,borrachaExtra:0,
   rendimentoTinta:1,danoMult:1,magnetismoDrops:0,sorteDrops:0,
   meleeDanoMult:1,meleeAlcanceExtra:0,parryTinta:8,
   tracoExtra:0,tracoDuracaoMult:1,ricocheteExtra:0,grampoDuracaoMult:1,
+  velBalaInimigaMult:1,regenTinta:0,criticoBonusMult:1,dashInvulnExtra:0,
+  tempoMundoMult:1,folhaSalva:false,contagemUpgrades:{},presentesRecentes:[],
   upgradesEscolhidos:[]};
-const run={...RUN_PADRAO,upgradesEscolhidos:[]};
-function resetaRun(){Object.assign(run,{...RUN_PADRAO,upgradesEscolhidos:[]});}
+const run={...RUN_PADRAO,upgradesEscolhidos:[],contagemUpgrades:{},presentesRecentes:[]};
+function resetaRun(){Object.assign(run,{...RUN_PADRAO,contagemUpgrades:{},
+  presentesRecentes:[],upgradesEscolhidos:[]});}
 function registraUpgradeRun(u){
   if(!Array.isArray(run.upgradesEscolhidos))run.upgradesEscolhidos=[];
-  if(u&&u.id&&!run.upgradesEscolhidos.includes(u.id))
-    run.upgradesEscolhidos.push(u.id);
+  if(!run.contagemUpgrades||typeof run.contagemUpgrades!=='object')run.contagemUpgrades={};
+  if(u&&u.id){
+    if(!run.upgradesEscolhidos.includes(u.id))run.upgradesEscolhidos.push(u.id);
+    run.contagemUpgrades[u.id]=(run.contagemUpgrades[u.id]||0)+1;
+  }
+}
+function contaUpgradeRun(id){
+  return (run.contagemUpgrades&&run.contagemUpgrades[id])||0;
+}
+/* Um perk so entra na roleta quando ainda pode melhorar a build de verdade:
+   - respeita `max` de escolhas na run;
+   - respeita o teto real do atributo (ex.: ricocheteExtra max 3, borrachaExtra max 2);
+   - nunca oferece booleano ja ativo (coracao com vidaExtra ativa, dashInvuln ja true);
+   - sinergias com `requerRun` so aparecem se o atributo base ja estiver ativo. */
+function perkPodeSerOferecido(u){
+  if(!u||!u.id)return false;
+  const max=u.max===undefined?3:u.max;
+  if(contaUpgradeRun(u.id)>=max)return false;
+  if(u.requerRun&&!run[u.requerRun])return false;
+  if(u.id==='ricochete'||u.id==='sinergia-caneta'||u.id==='ricochete-run'||u.id==='sinergia-caneta-run')
+    return (run.ricocheteExtra||0)<3;
+  if(u.id==='borracha'||u.id==='borracha-run')return (run.borrachaExtra||0)<2;
+  if(u.id==='coracao'||u.id==='coracao-run')return !vidaExtra&&!run.coracao;
+  if(u.id==='passo-borracha')return !run.dashInvuln;
+  if(u.id==='dashInvuln'||u.id==='dash-invuln')return false;
+  return true;
 }
 function escolheUpgradesSinergia(pool,qtd,rng){
-  const copia=[...pool],saida=[],aleatorio=rng||Math.random;
+  const copia=pool.filter(perkPodeSerOferecido),saida=[],aleatorio=rng||Math.random;
   const estilo=typeof estiloAtualHoras==='function'?estiloAtualHoras().id:'';
+  const recentes=Array.isArray(run.presentesRecentes)?run.presentesRecentes:[];
   while(saida.length<qtd&&copia.length){
     const pesos=copia.map(u=>{
       let peso=1;
       if(u.estilo===estilo)peso*=2.4;
       if(u.sinergia&&Array.isArray(run.upgradesEscolhidos)&&
          run.upgradesEscolhidos.includes(u.sinergia))peso*=2;
-      if(u.id&&Array.isArray(run.upgradesEscolhidos)&&
-         run.upgradesEscolhidos.includes(u.id))peso*=.45;
+      /* sugestoes recusadas nas ultimas 3 telas perdem peso forte (nao repetem a trinca) */
+      if(recentes.slice(-3).includes(u.id))peso*=.12;
+      else if(recentes.slice(-9).includes(u.id))peso*=.45;
       return peso;});
     let r=aleatorio()*pesos.reduce((s,p)=>s+p,0),indice=0;
     while(indice<pesos.length-1&&r>pesos[indice]){r-=pesos[indice];indice++;}
     saida.push(copia.splice(indice,1)[0]);
   }
+  /* rede de seguranca: se o pool elegivel acabar no fim de uma run muito longa,
+     completa com melhorias acumulaveis puras pra nunca faltar carta */
+  if(saida.length<qtd){
+    const reserva=[
+      {id:'extra-dano-geral',nome:'nanquim extra',nomeEn:'extra india ink',
+       desc:'+8% de dano em todas as armas',descEn:'+8% damage on all weapons',
+       max:99,aplica:()=>{run.danoMult*=1.08;}},
+      {id:'extra-passo-geral',nome:'passo extra',nomeEn:'extra step',
+       desc:'+8% de velocidade de movimento',descEn:'+8% move speed',
+       max:99,aplica:()=>{run.velocidadeMult*=1.08;}},
+      {id:'extra-tinta-geral',nome:'tinta extra',nomeEn:'extra ink',
+       desc:'+25 de capacidade de tinta e +25 agora',descEn:'+25 ink capacity and +25 now',
+       max:99,aplica:()=>{run.capacidadeTintaExtra+=25;ganhaTinta(25,null,true);}}];
+    for(const r of reserva){
+      if(saida.length>=qtd)break;
+      if(!saida.includes(r))saida.push(r);
+    }
+  }
   return saida;
 }
 const UPGRADES=[
- {id:'tinta',nome:'tinta rápida',desc:'desenhar recarrega 40% mais rápido',
+ {id:'tinta',max:4,nome:'tinta rápida',desc:'desenhar recarrega 40% mais rápido',
   aplica:()=>run.recargaMult*=.6},
- {id:'borracha',nome:'borracha extra',desc:'+1 carga de borracha por página',
+ {id:'borracha',max:2,nome:'borracha extra',desc:'+1 carga de borracha por página',
   aplica:()=>{run.borrachaExtra++;borrachas=Math.min(3,borrachas+1);}},
- {id:'dash',nome:'passo de rabisco',desc:'dash recarrega 45% mais rápido',
+ {id:'dash',max:4,nome:'passo de rabisco',desc:'dash recarrega 45% mais rápido',
   aplica:()=>run.dashMult*=.55},
- {id:'dano',nome:'tinta forte',desc:'arma desenhada causa +1 de dano',
+ {id:'dano',max:5,nome:'tinta forte',desc:'arma desenhada causa +1 de dano',
   aplica:()=>run.danoDesenho++},
- {id:'pe',nome:'pé leve',desc:'você anda 12% mais rápido',
+ {id:'pe',max:5,nome:'pé leve',desc:'você anda 12% mais rápido',
   aplica:()=>run.velocidadeMult*=1.12},
- {id:'coracao',nome:'coração de papel',desc:'vida extra em toda página',
+ {id:'coracao',max:1,nome:'coração de papel',desc:'vida extra em toda página',
   aplica:()=>{run.coracao=true;vidaExtra=true;}},
- {id:'veloz',nome:'tinta veloz',desc:'tiro desenhado 35% mais rápido',
+ {id:'veloz',max:4,nome:'tinta veloz',desc:'tiro desenhado 35% mais rápido',
   aplica:()=>run.velDesenho*=1.35},
- {id:'passo-borracha',nome:'passo de borracha',desc:'dash te deixa intocável por um instante',
+ {id:'passo-borracha',max:1,nome:'passo de borracha',desc:'dash te deixa intocável por um instante',
   aplica:()=>run.dashInvuln=true},
- {id:'tinteiro-maior',nome:'tinteiro maior',desc:'+50 de capacidade de tinta e +25 agora',
+ {id:'tinteiro-maior',max:3,nome:'tinteiro maior',desc:'+50 de capacidade de tinta e +25 agora',
   aplica:()=>{run.capacidadeTintaExtra+=50;ganhaTinta(25,null,true);}},
- {id:'tinta-economica',nome:'tinta econômica',desc:'desenhar, criar munição e parede custam 22% menos',
+ {id:'tinta-economica',max:4,nome:'tinta econômica',desc:'desenhar, criar munição e parede custam 22% menos',
   aplica:()=>run.eficienciaTinta*=.78},
- {id:'ima-tinta',nome:'ímã de tinta',desc:'gotas voam de mais longe e rendem 25% mais',
+ {id:'ima-tinta',max:4,nome:'ímã de tinta',desc:'gotas voam de mais longe e rendem 25% mais',
   aplica:()=>{run.magnetismoTinta+=2.2;run.rendimentoTinta*=1.25;}},
- {id:'punho',nome:'punho de tinta',desc:'soco/coronhada +30% de dano e mais alcance; contra-ataque rende mais tinta',
+ {id:'punho',max:4,nome:'punho de tinta',desc:'soco/coronhada +30% de dano e mais alcance; contra-ataque rende mais tinta',
   aplica:()=>{run.meleeDanoMult*=1.3;run.meleeAlcanceExtra+=.22;
     run.parryTinta+=6;}},
- {id:'traco-firme',nome:'traço firme',desc:'+1 traço sólido ativo e ele dura 60% mais',
+ {id:'traco-firme',max:4,nome:'traço firme',desc:'+1 traço sólido ativo e ele dura 60% mais',
   aplica:()=>{run.tracoExtra++;run.tracoDuracaoMult*=1.6;}},
- {id:'ricochete',nome:'ricochete treinado',desc:'toda bala tua ricocheteia +1 vez (parede, chão e rabisco)',
+ {id:'ricochete',max:3,nome:'ricochete treinado',desc:'toda bala tua ricocheteia +1 vez (parede, chão e rabisco)',
   aplica:()=>{run.ricocheteExtra++;}},
- {id:'grampo-forte',nome:'grampo pesado',desc:'grampo fixa o rabisco 70% mais tempo',
+ {id:'grampo-forte',max:4,nome:'grampo pesado',desc:'grampo fixa o rabisco 70% mais tempo',
   aplica:()=>{run.grampoDuracaoMult*=1.7;}},
  {id:'sinergia-grafite',estilo:'grafite',sinergia:'dash',
   nome:'grafite em movimento',desc:'sinergia grafite: dash e desenho recarregam bem mais rápido',
@@ -13472,14 +13520,50 @@ const UPGRADES=[
  {id:'sinergia-aquarela',estilo:'aquarela',sinergia:'ima-tinta',
   nome:'aquarela espalhada',desc:'sinergia aquarela: tinta rende 35% mais e voa de mais longe',
   aplica:()=>{run.rendimentoTinta*=1.35;run.magnetismoTinta+=2.4;}},
- {id:'sinergia-caneta',estilo:'caneta',sinergia:'ricochete',
+ {id:'sinergia-caneta',max:3,estilo:'caneta',sinergia:'ricochete',
   nome:'caneta teimosa',desc:'sinergia caneta: toda bala ricocheteia +1 vez',
   aplica:()=>{run.ricocheteExtra++;}},
  {id:'sinergia-traco-palavra',sinergia:'traco-firme',
   nome:'margem viva',desc:'traço dura mais e tinta rende melhor: ponte vira rota de fuga',
   aplica:()=>{run.tracoDuracaoMult*=1.45;run.rendimentoTinta*=1.18;}},
-];
-function salvaCampanha(proximaPagina){
+,
+{id:'tinta-gelada',max:5,nome:'tinta gelada',
+   desc:'balas dos inimigos voam 12% mais devagar pra você',
+   aplica:()=>{run.velBalaInimigaMult*=.88;}},
+  {id:'nanquim-concentrado',max:5,nome:'nanquim concentrado',
+   desc:'+10% de dano em todas as suas armas e arremessos',
+   aplica:()=>{run.danoMult*=1.1;}},
+  {id:'poca-madura',max:4,nome:'poça madura',
+   desc:'seu tinteiro se enche sozinho ao longo do tempo (mais rápido em movimento)',
+   aplica:()=>{run.regenTinta+=1.1;}},
+  {id:'traco-mestre',max:4,nome:'olho do pintor',
+   desc:'acertos na cabeça causam +22% de dano crítico',
+   aplica:()=>{run.criticoBonusMult*=1.22;}},
+  {id:'tempo-denso',max:4,nome:'tempo denso',
+   desc:'inimigos e balas correm 10% mais devagar mesmo quando você se mexe',
+   aplica:()=>{run.tempoMundoMult*=.9;}},
+  {id:'passo-tinta',max:3,requerRun:'dashInvuln',nome:'tinta escorrega',
+   desc:'passo firme: sua invulnerabilidade no dash dura +0,18s a mais',
+   aplica:()=>{run.dashInvulnExtra=(run.dashInvulnExtra||0)+.18;}},
+  {id:'colecionador',max:4,nome:'colecionador de cacos',
+   desc:'drops caem mais e voam de longe até você',
+   aplica:()=>{run.sorteDrops+=.08;run.magnetismoDrops+=1.2;run.magnetismoTinta+=1.2;}},
+  {id:'reserva-caneta',max:4,nome:'reserva de caneta',
+   desc:'+35 de capacidade máxima de tinta e +35 de tinta agora',
+   aplica:()=>{run.capacidadeTintaExtra+=35;ganhaTinta(35,null,true);}},
+  {id:'segundo-folego',max:3,nome:'segundo fôlego',
+   desc:'recarga do desenho 25% mais rápida e +10 de tinta agora',
+   aplica:()=>{run.recargaMult*=.75;ganhaTinta(10,null,true);}},
+  {id:'forca-impeto',max:4,nome:'ímpeto vermelho',
+   desc:'corpo a corpo +20% de dano e +0,15m de alcance',
+   aplica:()=>{run.meleeDanoMult*=1.2;run.meleeAlcanceExtra+=.15;}},
+  {id:'pulo-firme',max:3,nome:'impulso de rabisco',
+   desc:'dash recarrega 25% mais rápido e ganha +0,08s de invulnerabilidade',
+   aplica:()=>{run.dashMult*=.75;run.dashInvulnExtra=(run.dashInvulnExtra||0)+.08;}},
+  {id:'folha-salva',max:1,nome:'guarda do desenhista',
+   desc:'começa cada página com o tinteiro cheio',
+   aplica:()=>{run.folhaSalva=true;tinteiro.atual=capacidadeTinteiro();atualizaHud();}},
+];function salvaCampanha(proximaPagina){
   if(modoInfinito||modoTreino||modoBossRush||modoEstande||arenaAtiva||!campanhaLegitima)return;
   try{
     if(proximaPagina>FASES.length)localStorage.removeItem('esboco-campanha');
@@ -13521,9 +13605,23 @@ function leCampanhaSalva(){
       tracoDuracaoMult:numSeguro(r.tracoDuracaoMult,1,.5,3),
       ricocheteExtra:Math.round(numSeguro(r.ricocheteExtra,0,0,3)),
       grampoDuracaoMult:numSeguro(r.grampoDuracaoMult,1,.5,3),
+      velBalaInimigaMult:numSeguro(r.velBalaInimigaMult,1,.4,1),
+      regenTinta:numSeguro(r.regenTinta,0,0,8),
+      criticoBonusMult:numSeguro(r.criticoBonusMult,1,1,3),
+      dashInvulnExtra:numSeguro(r.dashInvulnExtra,0,0,1.2),
+      tempoMundoMult:numSeguro(r.tempoMundoMult,1,.35,1),
+      folhaSalva:!!r.folhaSalva,
+      contagemUpgrades:(r.contagemUpgrades&&typeof r.contagemUpgrades==='object')
+        ?Object.fromEntries(Object.entries(r.contagemUpgrades)
+          .filter(([k,v])=>typeof k==='string'&&/^[a-z0-9-]{1,40}$/.test(k))
+          .map(([k,v])=>[k,Math.round(numSeguro(v,0,0,99))]))
+        :{},
+      presentesRecentes:Array.isArray(r.presentesRecentes)
+        ?r.presentesRecentes.filter(id=>typeof id==='string'&&/^[a-z0-9-]{1,40}$/.test(id)).slice(-9)
+        :[],
       upgradesEscolhidos:Array.isArray(r.upgradesEscolhidos)
         ?[...new Set(r.upgradesEscolhidos.filter(id=>
-          typeof id==='string'&&/^[a-z-]{1,40}$/.test(id)))].slice(0,40):[]};
+          typeof id==='string'&&/^[a-z0-9-]{1,40}$/.test(id)))].slice(0,40):[]};
     s.splits={};
     if(s.splits&&typeof s.splits==='object')
       Object.entries(s.splits).forEach(([k,v])=>{
@@ -15357,11 +15455,15 @@ function modeloEscudoEsboco(stats){
 function atualizaCordaBesta(modelo,puxada,comVirote){
   const corda=modelo&&modelo.userData.cordaBesta;
   if(!corda)return;
-  const zCentro=.34+( -.14-.34)*puxada;
+  const gb=modelo.userData.geoBestaMeshy;
+  const zTravada=gb?gb.zTravada:-.14,zSolta=gb?gb.zSolta:.34;
+  const zCentro=zSolta+(zTravada-zSolta)*puxada;
   [-1,1].forEach(lado=>{
     const seg=lado<0?corda.esq:corda.dir;
-    const ponta=new THREE.Vector3(lado*.62,.035,-.02);
-    const centro=new THREE.Vector3(0,.075,zCentro);
+    const ponta=gb?gb.ponta.clone():new THREE.Vector3(lado*.62,.035,-.02);
+    if(gb)ponta.x*=lado;
+    const centro=gb?new THREE.Vector3(0,gb.yCorda,zCentro)
+      :new THREE.Vector3(0,.075,zCentro);
     const dir=new THREE.Vector3().subVectors(centro,ponta);
     seg.position.copy(ponta).addScaledVector(dir,.5);
     seg.scale.set(1,Math.max(.01,dir.length()),1);
@@ -15371,7 +15473,7 @@ function atualizaCordaBesta(modelo,puxada,comVirote){
   if(modelo.userData.viroteBesta)
     modelo.userData.viroteBesta.visible=!!comVirote;
 }
-function modeloArma(tipo,dados){
+function modeloArmaProcedural(tipo,dados){
   const g=new THREE.Group();
   /* corpo da arma em metal riscado desenhado; madeira entra nos
      cabos e coronhas logo abaixo, tipo a tipo */
@@ -15850,6 +15952,190 @@ function modeloArma(tipo,dados){
   return g;
 }
 
+/* ================= MODELOS 3D DO MESHY (low-poly P/B/Azul) =================
+   Modelos gerados no Meshy (Smart Topology + textura meshy-n1) e pre-
+   normalizados: cano/lamina para +Z, Y topo, origem na linha do cano.
+   Carregamento SINCRONO a partir de window.MESHY_DATA (script externo
+   base64, funciona em file:// e http:// sem fetch/CORS).
+   Fallback procedural imediato para 'desenhada', 'borracha' ou se os
+   dados nao tiverem sido carregados (ex.: harness de testes em Node). */
+const MESHY_POSE_GERAL={
+  pistola:         {s:.82,x:.29,y:-.17,z:-.95,ry:.5,rx:.05,rz:-.03,
+    pegada:[0,-.189,-.08],gatilho:[0,-.065,.065],raioPegada:.036},
+  revolver:        {s:.78,x:.29,y:-.17,z:-.98,ry:.5,rx:.04,rz:-.03,
+    pegada:[0,-.138,-.042],gatilho:[0,-.065,.01],raioPegada:.035},
+  escopeta:        {s:.66,x:.23,y:-.19,z:-1.0,ry:.42,rx:.04,rz:-.03,
+    pegada:[0,-.105,-.244],gatilho:[0,-.065,-.05],raioPegada:.028,
+    mao2:[0,-.02,.5],apoio:'horizontal'},
+  submetralhadora: {s:.76,x:.24,y:-.18,z:-.96,ry:.44,rx:.04,rz:-.03,
+    pegada:[0,-.11,-.017],gatilho:[0,-.055,.065],mao2:[0,-.01,.335],
+    raioPegada:.033},
+  besta:           {s:.66,x:.2,y:-.16,z:-1.08,ry:.3,rx:.02,rz:-.02,
+    pegada:[0,-.128,-.002],gatilho:[0,-.075,.09],mao2:[0,-.03,.25],
+    apoio:'horizontal',raioPegada:.03},
+  franco:          {s:.56,x:.23,y:-.19,z:-1.08,ry:.40,rx:.03,rz:-.02,
+    pegada:[0,-.138,-.027],gatilho:[0,-.065,.07],raioPegada:.022,
+    mao2:[0,-.03,.4],apoio:'horizontal'},
+  minigun:         {s:.60,x:.23,y:-.22,z:-1.08,ry:.42,rx:.03,rz:-.02,
+    pegada:[0,-.14,-.04],gatilho:[0,-.03,.05],raioPegada:.029,
+    mao2:[0,.19,.36],apoio:'alca'},
+  marreta:         {s:.54,x:.23,y:-.19,z:-1.06,ry:.24,rx:-.24,rz:-.24,
+    pegada:[0,0,-.14],mao2:[0,0,.30],cabo:true,raioPegada:.034},
+  taco:            {s:.44,x:.23,y:-.19,z:-1.08,ry:.2,rx:-.26,rz:-.26,
+    pegada:[0,0,-.12],mao2:[0,0,.20],cabo:true,raioPegada:.03},
+  chamas:          {s:.62,x:.25,y:-.18,z:-1.0,ry:.44,rx:.04,rz:-.03,
+    pegada:[0,-.207,-.022],gatilho:[0,-.11,.07],mao2:[0,-.06,.53],
+    raioPegada:.027},
+  tinta:           {s:.68,x:.25,y:-.17,z:-.98,ry:.44,rx:.04,rz:-.03,
+    pegada:[0,-.148,-.026],gatilho:[0,-.11,.045],mao2:[0,-.05,.3],
+    raioPegada:.028},
+  grampos:         {s:.62,x:.23,y:-.21,z:-1.0,ry:.44,rx:.04,rz:-.03,
+    pegada:[0,-.262,-.01],gatilho:[0,-.15,.13],mao2:[0,-.18,.38],
+    raioPegada:.033},
+  katana:          {s:.60,x:.18,y:-.2,z:-1.05,ry:.55,rx:-.5,rz:-.55,
+    pegada:[0,0,-.15],mao2:[0,0,-.28],cabo:true,raioPegada:.028},
+  garrafa:         {s:.78,x:.26,y:-.2,z:-.92,ry:.4,rx:.34,rz:-.30,
+    pegada:[0,-.04,0],raioPegada:.055},
+  granada:         {s:.72,x:.26,y:-.19,z:-.9,ry:.35,rx:.1,rz:-.15,
+    pegada:[0,-.03,0],raioPegada:.07},
+  tinteiro:        {s:.72,x:.26,y:-.2,z:-.92,ry:.4,rx:.08,rz:-.05,
+    pegada:[0,-.05,0],raioPegada:.075}};
+
+const _meshyCacheGeo=new Map(),_meshyCacheMat=new Map(),_meshyCacheTex=new Map(),
+  _meshyMatCanos=new Map();
+const MESHY_TIPOS=new Set(['pistola','revolver','escopeta','submetralhadora',
+  'besta','franco','minigun','marreta','katana','taco','grampos','tinta',
+  'chamas','garrafa','granada','tinteiro']);
+
+function _meshyBytes(b64){
+  const bin=atob(b64),n=bin.length,arr=new Uint8Array(n);
+  for(let i=0;i<n;i++)arr[i]=bin.charCodeAt(i);
+  return arr.buffer;
+}
+function _meshyGeo(parte,scale){
+  const chave=parte.nome+'|'+parte.b64.length+'|'+parte.b64.slice(0,24);
+  if(_meshyCacheGeo.has(chave))return _meshyCacheGeo.get(chave);
+  const ab=_meshyBytes(parte.b64);
+  const nv=parte.nv,ni=parte.ni;
+  const posI16=new Int16Array(ab,0,nv*3);
+  const nrmI8=new Int8Array(ab,nv*6,nv*4);
+  const uvU16=new Uint16Array(ab,nv*10,nv*2);
+  const idxU16=new Uint16Array(ab,nv*14,ni);
+  const pos=new Float32Array(nv*3),nrm=new Float32Array(nv*3),uv=new Float32Array(nv*2);
+  for(let i=0;i<nv;i++){
+    pos[i*3]=posI16[i*3]/scale;pos[i*3+1]=posI16[i*3+1]/scale;pos[i*3+2]=posI16[i*3+2]/scale;
+    nrm[i*3]=nrmI8[i*4]/127;nrm[i*3+1]=nrmI8[i*4+1]/127;nrm[i*3+2]=nrmI8[i*4+2]/127;
+    uv[i*2]=uvU16[i*2]/65535;uv[i*2+1]=uvU16[i*2+1]/65535;
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('normal',new THREE.BufferAttribute(nrm,3));
+  geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  geo.setIndex(new THREE.BufferAttribute(new Uint16Array(idxU16),1));
+  geo.userData={compartilhada:true,meshy:true};
+  _meshyCacheGeo.set(chave,geo);
+  return geo;
+}
+function _meshyMat(tipo){
+  if(_meshyCacheMat.has(tipo))return _meshyCacheMat.get(tipo);
+  const D=window.MESHY_DATA;
+  let tex=_meshyCacheTex.get(tipo);
+  if(!tex){
+    tex=new THREE.Texture();
+    tex.colorSpace=THREE.SRGBColorSpace||THREE.sRGBEncoding;
+    tex.flipY=false;
+    const im=new Image();
+    im.onload=()=>{tex.image=im;tex.needsUpdate=true;};
+    im.src='data:image/png;base64,'+D.texturas[tipo];
+    tex.anisotropy=4;
+    _meshyCacheTex.set(tipo,tex);
+    if(typeof TEXTURAS_CRIADAS!=='undefined')TEXTURAS_CRIADAS.push(tex);
+  }
+  const mat=new THREE.MeshLambertMaterial({map:tex,color:0xffffff});
+  mat.userData={meshyCompartilhado:true};
+  _meshyCacheMat.set(tipo,mat);
+  return mat;
+}
+function modeloArmaMeshy(tipo){
+  if(typeof window==='undefined'||!window.MESHY_DATA||!MESHY_TIPOS.has(tipo))return null;
+  const D=window.MESHY_DATA,m=D.modelos[tipo];
+  if(!m||!m.partes)return null;
+  try{
+    const mat=_meshyMat(tipo),g=new THREE.Group();
+    g.userData.meshy=true;
+    let matCanos=mat;
+    if(tipo==='minigun'){
+      /* clone exclusivo para os canos: superaquecimento mexe no emissive
+         sem deixar o corpo inteiro vermelho; cacheado por tipo (sem vazar) */
+      matCanos=_meshyMatCanos.get(tipo);
+      if(!matCanos){
+        matCanos=mat.clone();
+        matCanos.userData={meshyCompartilhado:true,canosMinigun:true};
+        _meshyMatCanos.set(tipo,matCanos);
+      }
+    }
+    m.partes.forEach((p,idx)=>{
+      const ehCanos=tipo==='minigun'&&(p.nome==='canos'||idx===0);
+      const mesh=new THREE.Mesh(_meshyGeo(p,D.posScale||20000),ehCanos?matCanos:mat);
+      if(p.pos)mesh.position.set(p.pos[0],p.pos[1],p.pos[2]);
+      mesh.castShadow=true;mesh.receiveShadow=false;
+      if(ehCanos)mesh.name='canos';
+      g.add(mesh);
+    });
+    if(tipo==='minigun'){
+      const canos=g.children[0];
+      g.userData.canos=canos;
+      g.userData.matCanos=matCanos;
+    }
+    if(tipo==='besta'){
+      /* mantem o ciclo 0.7: corda em 2 segmentos livres + virote de tinta
+         posicionados na geometria real da besta do Meshy (yCorda/yVirote
+         acima da mira central maxY~0.111: 0 intersecoes com a malha) */
+      /* corda nas laterais (evita cruzar a luneta/mira alta no centro)
+         em dois fios finos ao lado do trilho; virote curto e discreto
+         na calha pra marcar visualmente o estado carregado */
+      const gb={ponta:new THREE.Vector3(.40,.035,.355),
+        yCorda:.036,zTravada:-.20,zSolta:.34,yVirote:.042,zVirote:.16};
+      g.userData.geoBestaMeshy=gb;
+      const cordaBesta={};
+      [-1,1].forEach(lado=>{
+        const seg=new THREE.Mesh(new THREE.CylinderGeometry(.0045,.0045,1,4),matGrafite);
+        g.add(seg);cordaBesta[lado<0?'esq':'dir']=seg;
+        g.userData[lado<0?'cordaEsq':'cordaDir']=seg;});
+      g.userData.cordaBesta=cordaBesta;
+      const virote=new THREE.Group();g.add(virote);
+      g.userData.viroteBesta=virote;
+      const seta=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.34,6),matCaneta);
+      seta.rotation.x=Math.PI/2;seta.position.set(0,gb.yVirote,.18);virote.add(seta);
+      const ponta=new THREE.Mesh(new THREE.ConeGeometry(.018,.06,6),matGrafite);
+      ponta.rotation.x=Math.PI/2;ponta.position.set(0,gb.yVirote,.37);virote.add(ponta);
+      atualizaCordaBesta(g,1,true);
+    }
+    return g;
+  }catch(e){
+    return null;
+  }
+}
+function modeloArma(tipo,dados){
+  const m=modeloArmaMeshy(tipo);
+  if(m)return m;
+  return modeloArmaProcedural(tipo,dados);
+}
+/* Pre-carrega texturas e geometrias Meshy assim que o script externo
+   estiver disponivel: nenhuma arma aparece preta/esmaecida esperando
+   decode assincrono de imagem ou reconstrucao de tipados na hora do tiro. */
+(function preAqueceMeshy(){
+  const tentar=()=>{
+    if(typeof window==='undefined'||!window.MESHY_DATA||
+       typeof THREE==='undefined'||!THREE.Texture){
+      if(typeof setTimeout!=='undefined')setTimeout(tentar,50);
+      return;
+    }
+    try{MESHY_TIPOS.forEach(t=>{try{_meshyMat(t);_meshyGeo(window.MESHY_DATA.modelos[t].partes[0],window.MESHY_DATA.posScale||20000);}catch(e){}});}catch(e){}
+  };
+  tentar();
+})();
+
 /* ---------- viewmodel 3D: a arma comum na mão é EXATAMENTE o modelo
    do chão (mesma fábrica modeloArma, mesma geometria/material/
    proporção — só posição, orientação e pegada mudam). Nada de versão
@@ -15903,6 +16189,7 @@ const VM3D_POSE={
     pegada:[0,-.10,0],raioPegada:.07},
   tinteiro:{s:.5,x:.26,y:-.2,z:-.92,ry:.4,rx:.08,rz:-.05,
     pegada:[0,-.12,0],raioPegada:.075}};
+Object.keys(MESHY_POSE_GERAL).forEach(k=>{VM3D_POSE[k]=MESHY_POSE_GERAL[k];});
 const vmCena=new THREE.Scene();
 const vmCamera=new THREE.PerspectiveCamera(50,1,.04,10);
 vmCena.add(new THREE.HemisphereLight(0xfffaf0,0xcabfa4,1.02));
@@ -16928,7 +17215,7 @@ function descartaObjeto(obj){
     for(const m of protegidos)if(m.map)texProtegidas.add(m.map);
   }catch(e){}
   for(const m of candidatos){
-    if(protegidos.has(m)||emUso.has(m))continue;
+    if(protegidos.has(m)||emUso.has(m)||(m.userData&&m.userData.meshyCompartilhado))continue;
     if(m.map&&!texProtegidas.has(m.map)&&m.map.dispose)
       m.map.dispose();
     if(m.dispose)m.dispose();
@@ -22988,9 +23275,11 @@ function aplicaDanoInimigo(ini,dano,parte='tronco',lado=0,opcoes={}){
   if(!ini||!ini.vivo)return {morreu:false,danoFinal:0,parte};
   if(ini.exibicaoFundida&&typeof restauraExibicaoDummy==='function')
     restauraExibicaoDummy(ini);
-  if(infinitoFrenetico&&opcoes.fonte!=='ambiental')
-    dano*=run.danoMult||1;
+  if(opcoes.fonte!=='ambiental')
+    dano*=(run.danoMult||1);
   if(opcoes.fonte!=='ambiental')dano*=multDanoHoras(opcoes.fonte);
+  if(parte==='cabeca'&&opcoes.fonte!=='ambiental')
+    dano*=(run.criticoBonusMult||1);
   ini.ultimaFonte=opcoes.fonte||ini.ultimaFonte||null;
   let danoFinal=dano,critico=false,desmembrou=null;
   ini.reacao=1;ini.reacaoLado=lado===0?-1:1;ini.impactoT=1;
@@ -24395,8 +24684,8 @@ function bocaDoCano(ini){
 function tiroInimigo(ini,extra){
   const origem=bocaDoCano(ini);
   const dist=origem.distanceTo(jogador.pos);
-  const velocidadeBala=ini.tipo==='franco'?30:ini.tipo==='minigun'?17.5:
-    ini.tipo==='pistoleiro'||ini.tipo==='batedor'?17:ini.tipo==='submetralhadora'?14.5:15.5;
+  const velocidadeBala=(ini.tipo==='franco'?30:ini.tipo==='minigun'?17.5:
+    ini.tipo==='pistoleiro'||ini.tipo==='batedor'?17:ini.tipo==='submetralhadora'?14.5:15.5)*(run.velBalaInimigaMult||1);
   const alvo=jogador.pos.clone();alvo.y-=.18;
   /* prevê pra onde você está andando; quanto mais tempo mirando, melhor.
      Minigun suprime a área: prevê pouco e espalha — cobertura resolve. */
@@ -25864,7 +26153,7 @@ const UPGRADES_INFINITO=[
   desc:'dash recarrega 35% mais rápido',
   descEn:'dash recharges 35% faster',
   aplica:()=>{run.dashMult*=.65;}},
- {id:'borracha-run',nome:'borracha extra',nomeEn:'extra eraser',
+ {id:'borracha-run',max:1,nome:'borracha extra',nomeEn:'extra eraser',
   desc:'+1 borracha agora e teto continua 3',
   descEn:'+1 eraser now (cap stays 3)',
   aplica:()=>{borrachas=Math.min(3,borrachas+1);}},
@@ -25885,7 +26174,7 @@ const UPGRADES_INFINITO=[
  {id:'pe-run',nome:'pé leve',nomeEn:'light foot',
   desc:'anda 10% mais rápido',descEn:'move 10% faster',
   aplica:()=>{run.velocidadeMult*=1.1;}},
- {id:'coracao-run',nome:'coração de papel',nomeEn:'paper heart',
+ {id:'coracao-run',max:1,nome:'coração de papel',nomeEn:'paper heart',
   desc:'sobrevive a um apagamento',descEn:'survive one erasure',
   aplica:()=>{run.coracao=true;vidaExtra=true;}},
  {id:'economia-run',nome:'tinta econômica',nomeEn:'thrifty ink',
@@ -25907,7 +26196,7 @@ const UPGRADES_INFINITO=[
   desc:'+1 traço sólido ativo e dura 60% mais',
   descEn:'+1 active solid stroke, lasts 60% longer',
   aplica:()=>{run.tracoExtra++;run.tracoDuracaoMult*=1.6;}},
- {id:'ricochete-run',nome:'ricochete duplo',nomeEn:'double ricochet',
+ {id:'ricochete-run',max:3,nome:'ricochete duplo',nomeEn:'double ricochet',
   desc:'toda bala tua ricocheteia +1 vez (parede, chão e rabisco)',
   descEn:'every bullet ricochets +1 more time (wall, floor and scribble)',
   aplica:()=>{run.ricocheteExtra++;}},
@@ -25935,7 +26224,7 @@ const UPGRADES_INFINITO=[
   desc:'sinergia aquarela: tinta rende 35% mais e voa de mais longe',
   descEn:'watercolor synergy: ink yields 35% more and flies farther',
   aplica:()=>{run.rendimentoTinta*=1.35;run.magnetismoTinta+=2.4;}},
- {id:'sinergia-caneta-run',estilo:'caneta',sinergia:'ricochete-run',
+ {id:'sinergia-caneta-run',max:3,estilo:'caneta',sinergia:'ricochete-run',
   nome:'caneta teimosa',nomeEn:'stubborn pen',
   desc:'sinergia caneta: toda bala ricocheteia +1 vez',
   descEn:'pen synergy: every bullet ricochets +1 more time',
@@ -25944,8 +26233,26 @@ const UPGRADES_INFINITO=[
   nome:'margem viva',nomeEn:'living margin',
   desc:'traço dura mais e tinta rende melhor',
   descEn:'strokes last longer and ink yields more',
-  aplica:()=>{run.tracoDuracaoMult*=1.45;run.rendimentoTinta*=1.18;}}];
-function mostraUpgradeInfinito(){
+  aplica:()=>{run.tracoDuracaoMult*=1.45;run.rendimentoTinta*=1.18;}},
+{id:'gelo-inf',max:5,nome:'tinta gelada',nomeEn:'frozen ink',
+   desc:'balas inimigas 12% mais lentas',descEn:'enemy bullets 12% slower',
+   aplica:()=>{run.velBalaInimigaMult*=.88;}},
+  {id:'regen-inf',max:4,nome:'poça madura',nomeEn:'ripe puddle',
+   desc:'o tinteiro regenera tinta sozinho o tempo todo',descEn:'inkwell passively regenerates ink',
+   aplica:()=>{run.regenTinta+=1.2;}},
+  {id:'critico-inf',max:4,nome:'olho do pintor',nomeEn:'painter eye',
+   desc:'dano crítico na cabeça +22%',descEn:'headshot critical damage +22%',
+   aplica:()=>{run.criticoBonusMult*=1.22;}},
+  {id:'tempo-inf',max:4,nome:'tempo denso',nomeEn:'dense time',
+   desc:'mundo 10% mais lento mesmo em movimento',descEn:'world 10% slower even while moving',
+   aplica:()=>{run.tempoMundoMult*=.9;}},
+  {id:'invulndash-inf',max:3,nome:'passo longo',nomeEn:'long step',
+   desc:'passo de borracha + invulnerabilidade extra no dash',descEn:'eraser step + extra dash invulnerability',
+   aplica:()=>{run.dashInvuln=true;run.dashInvulnExtra=(run.dashInvulnExtra||0)+.16;}},
+  {id:'salva-tinta-inf',max:1,nome:'garrafa cheia',nomeEn:'full bottle',
+   desc:'começa toda página com o tinteiro cheio',descEn:'start every page with a full inkwell',
+   aplica:()=>{run.folhaSalva=true;tinteiro.atual=capacidadeTinteiro();atualizaHud();}},
+];function mostraUpgradeInfinito(){
   if(!inf||inf.escolhaAberta)return;
   inf.escolhaAberta=true;
   const ehRota=!!inf.rotaPendente;
@@ -25971,9 +26278,7 @@ function mostraUpgradeInfinito(){
         desc:rota.desc,descEn:rota.descEn,
         aplica:()=>aplicaRotaInfinitoHoras(rota.id)}));
   }else{
-    const pool=UPGRADES_INFINITO.filter(u=>
-      !(u.id==='coracao-run'&&vidaExtra)&&
-      !(u.id==='borracha-run'&&borrachas>=3));
+    const pool=UPGRADES_INFINITO.filter(perkPodeSerOferecido);
     escolhas=escolheUpgradesSinergia(pool,3,inf.rng);
   }
   escolhas.forEach((u,indice)=>{
@@ -26118,6 +26423,9 @@ function mostraUpgrades(){
     'pick one to carry into the next pages');
   const cartas=$('cartas-upgrade');cartas.innerHTML='';
   const embaralhados=escolheUpgradesSinergia(UPGRADES,3);
+  if(!Array.isArray(run.presentesRecentes))run.presentesRecentes=[];
+  embaralhados.forEach(u=>run.presentesRecentes.push(u.id));
+  run.presentesRecentes=run.presentesRecentes.slice(-9);
   embaralhados.forEach(u=>{
     const b=document.createElement('button');
     b.className='carta-upgrade';
@@ -27624,6 +27932,7 @@ function reinicia(novaFase,defCustom){
   clearInterval(flipTimer);
   $('flipbook').classList.add('escondida');
   if(run.coracao)vidaExtra=true;
+  if(run.folhaSalva)tinteiro.atual=capacidadeTinteiro();
   totalInimigos=def.infinito?1e9:
     def.ondas.reduce((s,o)=>s+o.spawns.length,0);
   def.pegaveis.forEach(p=>criaPegavel(p[0],p[1],
@@ -31173,10 +31482,10 @@ function montaFolhaArmas(){
   if(!modoEstande)return false;
   limpaFolhaEstande();
   const tipos=['pistola','revolver','escopeta','submetralhadora','besta',
-    'franco','minigun','marreta','katana','taco','grampos','tinta','garrafa',
-    'granada'];
+    'franco','minigun','marreta','katana','taco','grampos','tinta','chamas',
+    'garrafa','granada','tinteiro'];
   tipos.forEach((tipo,i)=>{
-    const x=-6.9+(i%7)*2.3,z=i<7?-4.9:-7.4,y=i<7?1.35:1.15;
+    const x=-6.9+(i%8)*1.97,z=i<8?-4.9:-7.4,y=i<8?1.35:1.15;
     const modelo=modeloArma(tipo);
     modelo.position.set(x,y,z);
     modelo.rotation.y=.5;modelo.scale.setScalar(2.2);
@@ -31784,7 +32093,7 @@ function laco(agora){
       if(comboDesenho)abreTablet();
       if(!comboDesenho&&apertou(4)&&dashCd<=0){dashCd=1.6*run.dashMult*(estiloAtualHoras().id==='grafite'?.82:1);dashTempo=.16;animaMao('dash',.4);somDash();poeiraNosPes(7,1.5);
         agacharAlternado=false;agacharToque=false;
-    if(run.dashInvuln)invulnTimer=Math.max(invulnTimer,.3);}
+    if(run.dashInvuln)invulnTimer=Math.max(invulnTimer,.3+(run.dashInvulnExtra||0));}
       if(!comboDesenho&&apertou(5)&&!contagem.ativa&&jogador.noChao){
         if(jogador.agachamento>.4){agacharAlternado=false;agacharToque=false;}
         else{jogador.vy=6.4;jogador.noChao=false;}}
@@ -31902,7 +32211,7 @@ function laco(agora){
   escalaTempo+=(alvo-escalaTempo)*(1-Math.exp(-dt*
     (mutadorAtivoHoras('tempo-real')?22:alvo<escalaTempo?28:13)));
   const congelado=['pausado','desenhando','editor','upgrade','foto'].includes(estado);
-  const dtg=congelado?0:dt*escalaTempo;
+  const dtg=congelado?0:dt*escalaTempo*(run.tempoMundoMult||1);
   if(modoTreino&&estado==='jogando'){
     treinoTimer-=dt;
     if(treinoTimer<=0){modoTreino=false;
@@ -31917,6 +32226,10 @@ function laco(agora){
   }
   atualizaContagem(dt);atualizaEstande(dt);
   if(estado==='jogando'&&!contagem.ativa){tempoFase+=dt;tempoTotal+=dt;
+    if(run.regenTinta>0){
+      const movMult=escalaTempo>.35?1:.4;
+      tinteiro.atual=clamp(tinteiro.atual+run.regenTinta*movMult*dt,0,capacidadeTinteiro());
+    }
     tempoMundo+=dtg; /* relógio único do mundo: ondas, sobreviver,
        desafios de tempo e nota leem daqui, não da parede */
     recargaDesenho=Math.max(0,recargaDesenho-dt);
@@ -33492,7 +33805,7 @@ function ligaToque(){
   ligaBtn('btn-pausa-t',()=>alternaPausa());
   ligaBtn('btn-dash-t',()=>{if(estado==='jogando'&&dashCd<=0){
     dashCd=1.6*run.dashMult*(estiloAtualHoras().id==='grafite'?.82:1);dashTempo=.16;animaMao('dash',.4);somDash();poeiraNosPes(7,1.5);
-    if(run.dashInvuln)invulnTimer=Math.max(invulnTimer,.3);ruido(.14,1800,.22);}});
+    if(run.dashInvuln)invulnTimer=Math.max(invulnTimer,.3+(run.dashInvulnExtra||0));ruido(.14,1800,.22);}});
   ligaBtn('btn-arremessar-t',()=>arremessaArma());
   ligaBtn('btn-municao-t',()=>criaMunicao());
   ligaBtn('btn-parede-t',()=>levantaParedeDesenhada());
@@ -36453,7 +36766,7 @@ document.addEventListener('keydown',e=>{
   if(e.code===teclaDe('dash')&&estado==='jogando'&&dashCd<=0){
     dashCd=1.6*run.dashMult*(estiloAtualHoras().id==='grafite'?.82:1);dashTempo=.16;animaMao('dash',.4);somDash();poeiraNosPes(7,1.5);
     agacharAlternado=false;agacharToque=false;
-    if(run.dashInvuln)invulnTimer=Math.max(invulnTimer,.3);ruido(.14,1800,.22);
+    if(run.dashInvuln)invulnTimer=Math.max(invulnTimer,.3+(run.dashInvulnExtra||0));ruido(.14,1800,.22);
     explosaoPapel(jogador.pos.clone().add(new THREE.Vector3(0,-.8,0)),10,0xf2eee2,1.6);
     return;}
   if(e.code==='KeyP'){alternaPausa();return;}
@@ -36667,7 +36980,7 @@ window.ESBOCO={contagem,frasesColetadas,mostraFrasePagina,jogador,inimigos,balas
   abreCadernoHoras,fechaCadernoHoras,renderizaCadernoHoras,
   baixaFlipbookHoras,aplicaRotaInfinitoHoras,
   capituloInfinitoDaOnda,aplicaTemaCapituloInfinito,
-  escolheUpgradesSinergia,registraUpgradeRun,
+  escolheUpgradesSinergia,registraUpgradeRun,perkPodeSerOferecido,UPGRADES,contaUpgradeRun,
   get segredoPaginaAtual(){return segredoPaginaAtual;},
   vence,get flipIndice(){return flipIndice;},leGamepad,marcaSemPointerLock,
   get semPointerLock(){return semPointerLock;},
