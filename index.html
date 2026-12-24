@@ -1528,6 +1528,45 @@
     #recompensa{top:max(118px,15vh)}}
 
 </style>
+
+<style id="polimento-09">
+/* 0.9 menu vitrine: caderno vivo, título com marca-texto, botões claros */
+#tela-inicio h1{text-shadow:3px 3px 0 rgba(23,78,166,.35),-2px 1px 0 rgba(255,210,63,.55)}
+#menu-versao{font-weight:700;letter-spacing:.14em;opacity:.85}
+#menu-acoes button,#mapa-caderno button{border:2.5px solid #23211d;border-radius:10px 3px 12px 4px;
+  box-shadow:2px 3px 0 rgba(35,33,29,.35);transition:transform .12s,box-shadow .12s}
+#menu-acoes button:hover,#menu-acoes button:focus-visible{transform:translate(-1px,-2px) rotate(-.4deg);
+  box-shadow:3px 5px 0 rgba(23,78,166,.45)}
+#legenda-cores .chave{border:2px solid #23211d;border-radius:8px 2px 9px 3px;padding:1px 8px}
+/* 0.9 carregamento: página sendo desenhada + dica */
+#carregando09{position:fixed;inset:0;z-index:90;display:grid;place-items:center;
+  background:#f4f1e8;background-image:repeating-linear-gradient(#f4f1e8 0 31px,rgba(23,78,166,.18) 31px 32px);
+  transition:opacity .45s;font-family:inherit;text-align:center}
+#carregando09.some{opacity:0;pointer-events:none}
+#carregando09 .folha{width:min(420px,86vw);border:3px solid #23211d;border-radius:14px 4px 16px 5px;
+  background:#fffdf4;padding:26px 22px;box-shadow:5px 7px 0 rgba(35,33,29,.3);transform:rotate(-1deg)}
+#carregando09 .traco{height:10px;border-radius:6px;margin:14px 0;
+  background:linear-gradient(90deg,#174ea6,#174ea6) left/0% 100% no-repeat,rgba(35,33,29,.14);
+  animation:desenha09 1.1s ease forwards}
+@keyframes desenha09{to{background-size:100% 100%,100% 100%}}
+#carregando09 .dica{color:#174ea6;font-weight:700}
+/* 0.9 virada de página entre menu/tutorial/fases */
+#virada09{position:fixed;inset:0;z-index:80;pointer-events:none;opacity:0;
+  background:linear-gradient(100deg,transparent 0,#fffdf4 18%,#efe7d2 50%,#fffdf4 82%,transparent 100%);
+  transform:translateX(-110%) skewX(-6deg)}
+#virada09.vira{animation:vira09 .55s ease}
+@keyframes vira09{0%{opacity:0;transform:translateX(-110%) skewX(-6deg)}
+  25%{opacity:.96}100%{opacity:0;transform:translateX(110%) skewX(-6deg)}}
+body.reduzir-movimento #virada09{display:none}
+/* 0.9 modo daltônico: perigo vira magenta, objetivo ganha listra, símbolos ▲◆● */
+body.daltonico #jogo{filter:hue-rotate(-38deg) saturate(1.25)}
+body.daltonico .chave.perigo{background:repeating-linear-gradient(45deg,#ff2fb3 0 6px,#fff 6px 9px)}
+body.daltonico .chave.marca{background:repeating-linear-gradient(90deg,#ffd23f 0 7px,#23211d 7px 9px)}
+body.daltonico #hud,body.daltonico #prompt{text-shadow:1px 1px 0 #fff,-1px -1px 0 #fff}
+/* 0.9 ícones/placas: contorno desenhado único e texto sem corte */
+#hud img,#hud svg,.icone09{filter:drop-shadow(1.5px 1.5px 0 rgba(35,33,29,.45))}
+#prompt,#recado{overflow-wrap:anywhere}
+</style>
 </head>
 <body class="menu-aberto">
 <canvas id="jogo" role="img" aria-label="ESBOÇO: FPS desenhado à mão. O tempo só anda quando você se mexe."></canvas>
@@ -1632,6 +1671,7 @@
   <label><input id="cfg-segurar-tiro" aria-label="segurar o clique atira repetido" type="checkbox"> segurar o clique/gatilho atira repetido (só armas de fogo)</label>
   <label><input id="cfg-cronometro" aria-label="cronômetro grande" type="checkbox"> cronômetro grande (speedrun)</label>
   <label><input id="cfg-contraste" aria-label="alto contraste" type="checkbox"> alto contraste</label>
+  <label><input id="cfg-daltonico" aria-label="modo daltônico das três canetas" type="checkbox"> modo daltônico (perigo ▲ magenta, objetivo ◆ listrado, você ● azul)</label>
   <label>campo de visão
     <input id="cfg-fov" aria-label="campo de visão" type="range" min="62" max="100" value="74"></label>
   <label><input id="cfg-marcadores" aria-label="marcadores sobre os rabiscos" type="checkbox"> marcadores sobre os rabiscos</label>
@@ -7436,7 +7476,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.8';
+const VERSAO_JOGO='0.9';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -12468,7 +12508,7 @@ const DEF_INFINITO={nome:'a folha infinita',nomeEn:'the endless sheet',
   ondas:[]};
 
 /* ---------- som sintetizado: lápis, papel, borracha ---------- */
-const config={sensibilidade:1,volume:.8,mudo:false,dificuldade:1,musica:true,qualidade:1,mira:1,legendas:false,reduzirFlash:false,reduzirMovimento:false,inverterY:false,assistenciaMira:false,segurarTiro:false,cronometro:false,ngplus:false,contraste:false,fov:74,linhaFervendo:1,marcadores:false,indicadorAmeaca:true,hitboxes:false,rastros:2,manchas:2,agacharAlternar:false,idioma:'pt',limiteFps:0,hitstop:true,painelDesempenho:false,zonaMortaPad:.18,sensControle:1,sensToque:1,vibracao:1,volumeMusica:1,tamanhoHud:1,tremida:1,tamanhoToque:1,toqueCanhoto:false,mixagem:'equilibrada',teclas:{frente:'KeyW',tras:'KeyS',esquerda:'KeyA',direita:'KeyD',pular:'Space',dash:'ShiftLeft',pegar:'KeyE',borracha:'KeyF',desenhar:'KeyI',municao:'KeyN',parede:'KeyV',palavra:'KeyY',dobrar:'KeyT',agachar:'KeyX',melee:'KeyB',traco:'KeyZ',chute:'KeyG'}};
+const config={sensibilidade:1,volume:.8,mudo:false,dificuldade:1,musica:true,qualidade:1,mira:1,legendas:false,reduzirFlash:false,reduzirMovimento:false,inverterY:false,assistenciaMira:false,segurarTiro:false,cronometro:false,ngplus:false,contraste:false,fov:74,linhaFervendo:1,marcadores:false,indicadorAmeaca:true,hitboxes:false,rastros:2,manchas:2,agacharAlternar:false,idioma:'pt',limiteFps:0,hitstop:true,painelDesempenho:false,zonaMortaPad:.18,sensControle:1,sensToque:1,vibracao:1,volumeMusica:1,tamanhoHud:1,tremida:1,tamanhoToque:1,toqueCanhoto:false,mixagem:'equilibrada',daltonico:false,teclas:{frente:'KeyW',tras:'KeyS',esquerda:'KeyA',direita:'KeyD',pular:'Space',dash:'ShiftLeft',pegar:'KeyE',borracha:'KeyF',desenhar:'KeyI',municao:'KeyN',parede:'KeyV',palavra:'KeyY',dobrar:'KeyT',agachar:'KeyX',melee:'KeyB',traco:'KeyZ',chute:'KeyG'}};
 let salvoConfig=null;
 try{salvoConfig=JSON.parse(localStorage.getItem('esboco-config')||'null');
   if(salvoConfig&&typeof salvoConfig==='object'&&!Array.isArray(salvoConfig))
@@ -12480,7 +12520,7 @@ config.dificuldade=[0,1,2].includes(config.dificuldade)?config.dificuldade:1;
 config.qualidade=[0,1,2].includes(config.qualidade)?config.qualidade:1;
 config.mira=clamp(+config.mira||1,.6,2.2);
 config.fov=clamp(+config.fov||74,62,100);
-['mudo','musica','legendas','reduzirFlash','reduzirMovimento','inverterY','assistenciaMira','segurarTiro','cronometro','ngplus','contraste','marcadores','indicadorAmeaca','hitboxes','agacharAlternar']
+['mudo','musica','legendas','reduzirFlash','reduzirMovimento','inverterY','assistenciaMira','segurarTiro','cronometro','ngplus','contraste','daltonico','marcadores','indicadorAmeaca','hitboxes','agacharAlternar']
   .forEach(k=>config[k]=!!config[k]);
 config.rastros=[0,1,2].includes(config.rastros)?config.rastros:2;
 config.manchas=[0,1,2].includes(config.manchas)?config.manchas:2;
@@ -33244,6 +33284,12 @@ function ligaPausa(){
   cont.addEventListener('change',()=>{config.contraste=cont.checked;
     salvaConfig();aplicaContraste();});
   aplicaContraste();
+  const dalt=$('cfg-daltonico');if(dalt){dalt.checked=!!config.daltonico;
+    const aplicaDaltonico=()=>document.body&&document.body.classList.toggle(
+      'daltonico',!!config.daltonico);
+    dalt.addEventListener('change',()=>{config.daltonico=dalt.checked;
+      salvaConfig();aplicaDaltonico();});
+    aplicaDaltonico();}
   const fovCfg=$('cfg-fov');fovCfg.value=config.fov;
   const aplicaFov=()=>{camera.fov=config.fov;camera.updateProjectionMatrix();};
   fovCfg.addEventListener('input',()=>{config.fov=+fovCfg.value;
@@ -36808,6 +36854,52 @@ window.ESBOCO={contagem,frasesColetadas,mostraFrasePagina,jogador,inimigos,balas
   get origemMorte(){return origemMorte;},
   fundeExibicaoDummy,restauraExibicaoDummy,montaBotaoAlarme,
   danoTinteiroDefesa,get tinteiroDefesa(){return tinteiroDefesa;}};
+</script>
+
+<script id="polimento-09-js">
+/* Mega pacote 0.9 — apresentação e polimento. Camada aditiva:
+   carregamento desenhado, virada de página, save com cópia de
+   segurança e medição honesta de FPS. Sem mecânica nova. */
+(function(){
+'use strict';
+var teste=/[?&]teste/.test(location.search);
+var dicas=['o tempo só anda quando você se mexe.','a borracha apaga bala, parede e rabisco.',
+ 'desenhe um escudo e ele vira escudo de verdade.','parede desenhada levanta no V.',
+ 'vermelho é perigo. amarelo é objetivo. azul é você.','criar munição custa 25 de tinta (N).'];
+var ov=document.createElement('div');ov.id='carregando09';ov.setAttribute('role','status');
+ov.innerHTML='<div class="folha"><strong>ESBOÇO</strong><div class="traco"></div>'+
+ '<p>desenhando a página…</p><p class="dica">'+dicas[Math.floor(Math.random()*dicas.length)]+'</p></div>';
+document.body.appendChild(ov);
+setTimeout(function(){ov.classList.add('some');setTimeout(function(){ov.remove();},500);},teste?60:950);
+var virada=document.createElement('div');virada.id='virada09';virada.setAttribute('aria-hidden','true');
+document.body.appendChild(virada);
+function viraPagina(){virada.classList.remove('vira');void virada.offsetWidth;virada.classList.add('vira');}
+/* save à prova de falha: cópia de segurança das chaves principais;
+   se a principal corromper, restaura da cópia no próximo boot */
+var CHAVES=['esboco-progresso','esboco-campanha','esboco-conquistas','esboco-config','esboco-horas','esboco-stats'];
+function backupSave(){CHAVES.forEach(function(k){try{var v=localStorage.getItem(k);
+  if(v){JSON.parse(v);localStorage.setItem(k+'-backup09',v);}}catch(e){}});}
+function restauraSeCorrompido(){CHAVES.forEach(function(k){try{var v=localStorage.getItem(k);
+  if(v)JSON.parse(v);}catch(e){try{var b=localStorage.getItem(k+'-backup09');
+    if(b){JSON.parse(b);localStorage.setItem(k,b);}}catch(e2){}}});}
+restauraSeCorrompido();backupSave();
+setInterval(backupSave,15000);
+document.addEventListener('visibilitychange',function(){if(document.hidden)backupSave();});
+/* medição honesta de FPS (quadro real do navegador) */
+var quadros=0,inicio=performance.now(),fpsMedido=0,piorQuadro=0,ultimo=inicio;
+function mede(t){quadros++;var dt=t-ultimo;ultimo=t;if(dt>piorQuadro&&quadros>10)piorQuadro=dt;
+  if(t-inicio>=2000){fpsMedido=Math.round(quadros*1000/(t-inicio));quadros=0;inicio=t;piorQuadro=0;}
+  requestAnimationFrame(mede);}
+requestAnimationFrame(mede);
+/* virada ao trocar de fase/estado (menu -> tutorial -> fases) */
+var faseAnt=null,estadoAnt=null;
+setInterval(function(){try{var E=window.ESBOCO;if(!E)return;
+  if(faseAnt!==null&&(E.fase!==faseAnt||E.estado!==estadoAnt))viraPagina();
+  faseAnt=E.fase;estadoAnt=E.estado;}catch(e){}},400);
+window.ESBOCO09={viraPagina:viraPagina,backupSave:backupSave,
+  get fps(){return fpsMedido;},get piorQuadroMs(){return Math.round(piorQuadro);},
+  dicas:dicas};
+})();
 </script>
 </body>
 </html>

@@ -2,7 +2,14 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.8** (exibida no menu principal do jogo).
+Versão atual: **0.9** (exibida no menu principal do jogo).
+
+## 0.9
+
+- Mega pacote de apresentação e polimento (sem mecânica nova), empilhado sobre a 0.8: menu principal de vitrine em caderno vivo (título com marca-texto das três canetas, botões desenhados com sombra, legenda de cores com símbolos ▲◆), carregamento com página sendo desenhada e dica útil, e transição de página virando entre menu, tutorial e fases.
+- Acessibilidade: modo daltônico das três canetas nas configurações (perigo magenta listrado, objetivo listrado, símbolos sempre junto da cor), somando ao que já existia — remapear teclas, sensibilidade, linha fervendo ligável, tamanho de HUD, alto contraste e reduzir movimento.
+- Save à prova de falha: cópia de segurança automática das chaves de progresso/campanha/conquistas/config e restauração se a principal corromper; migração de save preservada.
+- Medição honesta de FPS embutida para QA; HUD enxuto, som por arma/material, trilha por página e leitura dos inimigos preservados das rodadas anteriores, sem duplicar o atalho `[V] parede`.
 
 ## 0.8
 
