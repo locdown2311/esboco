@@ -10,6 +10,7 @@ Versão atual: **0.10** (exibida no menu principal do jogo).
 - Mesmo modelo na mão do jogador, no chão/prateleira, na mão dos inimigos e na folha de armas (agora com os 16 itens). Carregamento síncrono via dados embutidos em `assets/meshy-dados.js` (funciona em `http://` e `file://`, sem `fetch`/CORS), com fallback procedural automático caso o arquivo de dados não esteja presente.
 - Efeitos preservados nos novos modelos: corda animada e virote da besta na linha da 0.7, giro dos canos e aquecimento só do material dos canos na minigun, pegadas das mãos e dedo do gatilho ajustados em cada arma.
 - Perks de presente da página: perks que não acumulam deixam de ser oferecidos repetidamente quando já foram escolhidos/adquiridos na mesma run (ex.: ricochete repetido), ampliando a variedade real das opções.
+- Página 17 ("o arquivo morto") com geradores inacessíveis corrigida: as pilhas de papel `(-7.3,-6.9)` e `(7.3,6.9)` nasciam quase dentro dos geradores 1 e 3 (sobrepondo o colisor sólido deles) e os pickups de revólver/tinteiro a 1,4m roubavam a tecla E (a ação de pegar item tinha prioridade sobre ativar o gerador). Agora: pilhas afastadas, guarda genérica na criação de objetivos `ativar` (reposiciona props/pickups que nascem sobre um gerador), e o `E` prioriza ativar um gerador de objetivo pendente que você está olhando (a até 2,4m), com prompt consistente.
 
 ## 0.7
 
