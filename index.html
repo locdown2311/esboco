@@ -557,11 +557,11 @@
   #palavra-cruzada.dobrando{transition:transform .5s ease-in,opacity .5s;
     transform:rotate(6deg) scale(.32) translate(38vw,-34vh);opacity:0}
   #recompensa{position:fixed;inset:0;z-index:29;display:none;
-    place-items:center;pointer-events:none}
+    place-items:start center;padding-top:clamp(96px,12dvh,132px);pointer-events:none}
   #recompensa.visivel{display:grid}
   body.foto #recompensa,body.menu-aberto #recompensa{display:none!important}
   #recompensa .rec-papel{position:relative;pointer-events:auto;cursor:pointer;
-    max-width:min(600px,92vw);text-align:center;padding:20px 30px 16px;
+    max-width:min(500px,92vw);text-align:center;padding:16px 26px 14px;
     background:rgba(247,244,236,.97);border:3px solid #222;
     box-shadow:7px 8px 0 rgba(23,78,166,.6),0 24px 60px rgba(20,16,8,.32);
     transform:rotate(-1.2deg)}
@@ -14883,13 +14883,18 @@ function atualizaHud(){
       (a.tipo==='punho'&&!telaEstreita
         ?L(' · clique alterna E/D',' · click alternates L/R'):'')+
       '</span>';
+  const infoParede='['+rotuloTecla(teclaDe('parede'))+'] '+
+    L('parede','wall')+' '+(paredeCd>0
+      ?paredeCd.toFixed(1).replace('.',',')+'s'
+      :infinitoFrenetico&&inf&&inf.cargasParede>0
+      ?L('grátis ×','free ×')+inf.cargasParede:custoParede());
+  /* a parede (V) fica sempre visível no HUD do desktop, mesmo com o
+     tinteiro cheio; as demais ações de tinta só aparecem com pouca tinta */
+  const dicaParedeFixa=(modoToque||telaEstreita||tinteiro.atual<40?''
+    :' · <span style="opacity:.78">'+infoParede+'</span>');
   const acoesTinta=(modoToque||innerWidth<760||tinteiro.atual>=40?''
     :' · <span style="opacity:.78">['+rotuloTecla(teclaDe('municao'))+'] '+
-      L('munição','ammo')+' '+custoMunicao()+' · ['+rotuloTecla(teclaDe('parede'))+'] '+
-      L('parede','wall')+' '+(paredeCd>0
-        ?paredeCd.toFixed(1).replace('.',',')+'s'
-        :infinitoFrenetico&&inf&&inf.cargasParede>0
-        ?L('grátis ×','free ×')+inf.cargasParede:custoParede())+
+      L('munição','ammo')+' '+custoMunicao()+' · '+infoParede+
       ' · ['+rotuloTecla(teclaDe('traco'))+'] '+L('traço','stroke')+' '+
       custoTraco()+'</span>')+
     dicaMelee;
@@ -14906,6 +14911,7 @@ function atualizaHud(){
     (typeof tutorialAtivo==='function'&&tutorialAtivo()&&faseAtual<3?''
       :' · '+L('desenhar','draw')+(modoToque||telaEstreita?'':' ['+rotuloTecla(teclaDe('desenhar'))+']')+
         (recargaDesenho>0?' '+Math.ceil(recargaDesenho)+'s':''))+
+    dicaParedeFixa+
     acoesTinta+'</span>'+
     (combo>=2&&comboTimer>0?'<br><span class="marca">combo ×'+combo+
       (infinitoFrenetico&&inf?' · '+L('estilo','style')+' '+
