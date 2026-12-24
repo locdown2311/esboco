@@ -262,7 +262,7 @@
   @keyframes ameacaPulsa{from{scale:.85}to{scale:1.18}}
   @keyframes hitmark{0%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.5)}
     100%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(.8)}}
-  #pausa{position:fixed;inset:0;z-index:8;display:flex;align-items:center;
+  #pausa{position:fixed;inset:0;z-index:12;display:flex;align-items:center;
     justify-content:center;background:rgba(40,38,32,.45)}
   #pausa.escondida{display:none}
   #folha-pausa{background:#f7f4ec;transform:rotate(.6deg);padding:20px 30px;
@@ -1576,7 +1576,7 @@
   <button type="button" class="btn-toque toque-secundario" id="btn-traco-t" aria-label="segurar para mirar o traço sólido e soltar para desenhar">traço</button>
 </div>
 <div id="pausa" class="escondida" role="dialog" aria-modal="true" aria-label="Pausa e configurações"><div id="folha-pausa">
-  <h2>pausa</h2>
+  <h2 id="pausa-titulo">pausa</h2>
   <label>sensibilidade do mouse
     <input id="cfg-sens" aria-label="sensibilidade do mouse" type="range" min="40" max="220" value="100"></label>
   <label>volume
@@ -32953,6 +32953,8 @@ function abreConfigDoMenu(){
   $('btn-continuar').textContent=L('voltar ao menu','back to menu');
   $('btn-recomecar').style.display='none';
   $('btn-foto').style.display='none';
+  $('pausa-titulo').textContent=L('configurações','settings');
+  $('tela-inicio').classList.add('escondida');
   $('pausa').classList.remove('escondida');foca('btn-continuar');
 }
 function alternaPausa(){
@@ -32970,6 +32972,8 @@ function fechaPausa(voltar){
     $('btn-continuar').textContent=L('continuar','continue');
     $('btn-recomecar').style.display='';
     $('btn-foto').style.display='';
+    $('pausa-titulo').textContent=L('pausa','pause');
+    $('tela-inicio').classList.remove('escondida');
     if(voltar&&estado==='jogando'&&!MODO_TESTE)(()=>{try{const p=$('jogo').requestPointerLock();if(p&&p.catch)p.catch(()=>marcaSemPointerLock(true));}catch(e){marcaSemPointerLock(true);}})();
     return;
   }
@@ -36361,6 +36365,9 @@ document.addEventListener('keydown',e=>{
   if(e.code===teclaDe('desenhar')){
     if(estado==='desenhando')fechaTablet(true);else abreTablet();return;}
   if(e.code==='Escape'&&estado==='desenhando'){fechaTablet(true);return;}
+  if(e.code==='Escape'&&typeof configDoMenu!=='undefined'&&configDoMenu){
+    fechaPausa(false);return;
+  }
   /* sem pointer lock (ex.: logo após retomar do Esc), o navegador não
      dispara pointerlockchange: Escape precisa abrir o menu de novo */
   if(e.code==='Escape'&&estado==='jogando'&&!document.pointerLockElement&&
