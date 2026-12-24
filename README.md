@@ -2,7 +2,11 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.5** (exibida no menu principal do jogo).
+Versão atual: **0.6** (exibida no menu principal do jogo).
+
+## 0.6
+
+- HUD honesto com o tutorial: o atalho `desenhar [I]` só aparece a partir da página 3, ou quando o tutorial é pulado/concluído (antes o HUD prometia uma mecânica ainda não ensinada).
 
 ## Fluxo de versões
 
