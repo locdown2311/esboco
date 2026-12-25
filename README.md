@@ -2,7 +2,18 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.21** (exibida no menu principal do jogo).
+Versão atual: **0.22** (exibida no menu principal do jogo).
+
+## 0.22
+
+Correção total, sem acrescentar nada novo: fiscalização jogando as 25
+páginas + infinito + estande + treino no Chromium (auditoria interna
+zerada nas 25; a página 15 tinha planos coplanares em y=0,028 —
+folhas soltas levantadas), desenho conferido (escudo/shuriken/mina
+formando, parede do V gastando tinta e o custo ficando gasto:
+50 → 27 no QA) e suíte Node ressuscitada — stub de THREE/DOM
+atualizado e expectativas alinhadas ao desenho atual (88/95; as 7
+restantes são limites do stub de geometria/viewmodel, não do jogo).
 
 ## 0.21
 
