@@ -2,13 +2,13 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.12** (exibida no menu principal do jogo).
+Versão atual: **0.13** (exibida no menu principal do jogo).
 
-## 0.12
+## 0.13
 
 - Lapidação empilhada sobre o PR #13 (0.11 arma na mão), sem conteúdo nem mecânica nova e sem remover elemento: reaplica o conteúdo dos PRs #9 (0.8 mãos/HUD/cenário limpo) e #10 (0.9 apresentação/polimento) sobre a base atual (Meshy 0.10 + geradores da página 17 + arma na mão 0.11), com verificação de conflito registrada no PR.
 - Da 0.8: papelzinho baixo e largo no topo central para tutorial/conquista, parede no `V` ensinada na página 2 e sempre visível no HUD depois de ensinada, braços com volume sem tubo fino nem bolota, dedos enrolando por fora do cabo, mão esquerda trabalhando na recarga, corpo ao olhar pra baixo sem volume lateral, junta de inimigo sem bolota, pickup assentado sobre a superfície mais alta sob a pegada, sombra de contato mais presente, teto de partículas anti-poluição e folhas soltas raras. A única âncora da 0.8 que não reaplicou foi a da palma antiga, já superada pela mão refeita da 0.11.
-- Da 0.9: menu vitrine em caderno vivo, carregamento com página sendo desenhada e dica, virada de página entre menu/tutorial/fases, modo daltônico das três canetas, save com cópia de segurança e restauração se corromper (na 0.12 o backup cobre todas as chaves de progresso reais), medição honesta de FPS embutida.
+- Da 0.9: menu vitrine em caderno vivo, carregamento com página sendo desenhada e dica, virada de página entre menu/tutorial/fases, modo daltônico das três canetas, save com cópia de segurança e restauração se corromper (na 0.13 o backup cobre todas as chaves de progresso reais), medição honesta de FPS embutida.
 - Áudio: ducking curto da trilha no tiro do jogador somado ao compressor/limiter do master e ao ducking por tensão que já existiam. Balanceamento sem número chutado: sem dado real de playtest nesta rodada, nenhum valor de balanceamento foi alterado.
 
 ## 0.11
