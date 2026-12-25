@@ -16,7 +16,10 @@
   #jogo{position:fixed;inset:0;display:block}
   /* grão de papel por cima de tudo */
   #papel{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:.5;mix-blend-mode:multiply;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.42 0 0 0 0 0.36 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")}
+    background-image:
+      radial-gradient(ellipse 88% 84% at 50% 48%,
+        rgba(255,255,255,0) 56%, rgba(96,88,70,.22) 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.42 0 0 0 0 0.36 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")}
   #mira{position:fixed;left:50%;top:50%;width:32px;height:32px;transform:translate(-50%,-50%);
     z-index:6;pointer-events:none;opacity:.92;transition:opacity .12s}
   #mira .mira-traco{stroke:#1c1a16;stroke-width:1.7;stroke-linecap:round;fill:none}
@@ -1331,10 +1334,11 @@
 
   /* ===== polimento final: HUD legível sem tapar mão/cena ===== */
   #hud{bottom:max(14px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
-    max-width:min(460px,calc(100vw - 28px));font-size:clamp(16px,1.8vw,21px)}
+    max-width:min(520px,calc(100vw - 28px));font-size:clamp(16px,1.8vw,21px)}
   #objetivo{max-width:min(34vw,340px);font-size:clamp(16px,1.8vw,20px)}
   #tempo{max-width:min(36vw,360px);font-size:clamp(16px,1.9vw,21px)}
-  #prompt{bottom:max(178px,25vh);max-width:min(92vw,720px)}
+  #prompt{bottom:max(92px,12.5vh);max-width:min(64vw,660px);
+    padding:6px 14px;font-size:clamp(16px,1.7vw,22px);line-height:1.15}
   #cobertura{bottom:max(148px,21vh)}
   #recado{top:max(118px,16vh);font-size:clamp(28px,4vw,44px)}
   body.escudo-na-mao #mao{width:min(33vw,372px);bottom:-52px}
@@ -1503,9 +1507,9 @@
   /* ===== 0.8: papelzinho do topo (tutorial/conquista) =====
      Baixo de altura, comprido de largura, no topo central: nunca
      sobre frase, prompt ou HUD. Prompt sozinho e legivel embaixo. */
-  #anotacao{bottom:auto!important;top:max(96px,13vh);left:50%;
+  #anotacao{bottom:auto!important;top:max(124px,15.5vh);left:50%;
     transform:translateX(-50%) rotate(-.6deg);
-    width:min(62vw,620px);max-width:min(62vw,620px); /* 0.21: não cobre objetivo/tempo */
+    width:min(62vw,620px);max-width:min(62vw,620px); /* 0.23.1: abaixo do cartão de objetivo */
     padding:5px 18px 6px;font-size:clamp(16px,1.9vw,21px);
     line-height:1.18;border-left:8px solid var(--caneta);
     box-shadow:3px 3px 0 rgba(34,34,34,.35);z-index:12}
@@ -7504,7 +7508,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.23';
+const VERSAO_JOGO='0.23.1';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -8461,7 +8465,7 @@ function aplicaTemaCapituloInfinito(onda){
     return;
   }
   const fundo=new THREE.Color(cap.fundo);
-  scene.background.copy(fundo);scene.fog.color.copy(fundo);
+  aplicaCeuPagina(fundo.getHex(),false);scene.fog.color.copy(fundo);
   scene.fog.near=16;scene.fog.far=64;
   if(typeof sol!=='undefined'){
     sol.color.set(cap.sol);sol.intensity=cap.intensidade;
@@ -9274,6 +9278,54 @@ function textura(w,h,desenha,repX,repY){
   t.magFilter=THREE.LinearFilter;
   t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()||4);
   TEXTURAS_CRIADAS.push(t);return t;
+}
+/* 0.23.1: céu de folha de caderno — nuvens e hachura de lápis desenhadas
+   sobre a cor do capítulo, sem geometria, colisor ou custo de draw call.
+   A neblina continua com a cor original para o horizonte não descolar. */
+let ceuTexturaAtual=null,ceuChaveAtual='';
+function texturaCeuPapel(corHex){
+  const chave='#'+corHex.toString(16).padStart(6,'0');
+  if(ceuTexturaAtual&&ceuChaveAtual===chave)return ceuTexturaAtual;
+  const c=document.createElement('canvas');c.width=512;c.height=512;
+  const ctx=c.getContext('2d');
+  const base=new THREE.Color(corHex);
+  ctx.fillStyle='#'+base.getHexString();ctx.fillRect(0,0,512,512);
+  /* hachura de lápis bem leve no alto, como sombra de folha virada */
+  ctx.save();ctx.globalAlpha=.045;
+  for(let y=0;y<512;y+=16){
+    rabisco(ctx,0,y,512,y+rand(-3,3),'#5b5548',.9);
+  }
+  ctx.restore();
+  /* nuvens em traço solto, duas camadas (contorno + interior hachurado) */
+  for(let n=0;n<7;n++){
+    const cx=rand(20,492),cy=rand(40,300),larg=rand(48,110),alt=rand(14,30);
+    ctx.save();ctx.translate(cx,cy);
+    for(let k=0;k<3;k++){
+      const x0=-larg/2+k*larg/3,y0=rand(-alt/2,alt/2);
+      ctx.strokeStyle='rgba(70,66,56,'+rand(.10,.20).toFixed(2)+')';
+      ctx.lineWidth=rand(1.2,2.2);ctx.lineCap='round';
+      ctx.beginPath();
+      ctx.moveTo(x0,y0);
+      ctx.quadraticCurveTo(x0+larg/6,y0-alt*.9,x0+larg/3,y0);
+      ctx.stroke();
+    }
+    rabisco(ctx,-larg/2,alt*.35,larg/2,alt*.28,'rgba(70,66,56,.16)',1.6);
+    for(let k=0;k<4;k++)
+      rabisco(ctx,-larg/2+rand(0,10),alt*.1+k*5,larg/2-rand(0,10),alt*.1+k*5,
+        'rgba(90,84,70,.09)',1.1);
+    ctx.restore();
+  }
+  /* alguns pontinhos de pó de grafite */
+  for(let i=0;i<260;i++){ctx.fillStyle='rgba(90,85,70,'+rand(.03,.09).toFixed(2)+')';
+    ctx.fillRect(rand(0,512),rand(0,512),2,2);}
+  const t=new THREE.CanvasTexture(c);
+  t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;
+  t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy()||4);
+  TEXTURAS_CRIADAS.push(t);ceuTexturaAtual=t;ceuChaveAtual=chave;
+  return t;
+}
+function aplicaCeuPagina(corHex,escuro){
+  scene.background=escuro?new THREE.Color(corHex):texturaCeuPapel(corHex);
 }
 function rabisco(ctx,x1,y1,x2,y2,cor,larg){
   ctx.strokeStyle=cor;ctx.lineWidth=larg||2;ctx.lineCap='round';ctx.beginPath();
@@ -15099,42 +15151,47 @@ function atualizaHud(){
     '">'+L('tinteiro','inkwell')+' '+medidor+' '+
     Math.floor(tinteiro.atual)+'/'+cap+variacao+'</span>';
   const telaEstreita=innerWidth<760;
-  const dicaMelee=modoToque||telaEstreita
-    ?' · <span style="opacity:.85">'+
-      (a.tipo==='punho'?L('botão soco / atirar soca','punch button / shoot punches')
-        :L('botão soco = coronhada','punch button = weapon strike'))+'</span>'
-    :' · <span style="opacity:.85">['+rotuloTecla(teclaDe('melee'))+'] '+
-      (a.tipo==='punho'?L('soco','punch')
-        :a.tipo==='katana'?L('corte','slash')
-        :a.tipo==='marreta'?L('marretada','slam')
-        :a.tipo==='taco'?L('tacada','cue strike'):L('coronhada','strike'))+
-      (a.tipo==='punho'&&!telaEstreita
-        ?L(' · clique alterna E/D',' · click alternates L/R'):'')+
-      '</span>';
+  const paredeEnsinada=!(typeof tutorialAtivo==='function'&&tutorialAtivo()&&
+    faseAtual<=2&&!feitosInicio.parede);
+  /* 0.23.1: ações do HUD como blocos indivisíveis — cada item cabe
+     inteiro na linha ou desce inteiro para a próxima, sem "·" órfão
+     no fim da linha nem palavra quebrada no meio. */
+  const acaoHud=(txt,op)=>'<span style="display:inline-block;white-space:nowrap;'+
+    'margin-right:.6em'+(op?';opacity:'+op:'')+'">'+txt+'</span>';
   const infoParede='['+rotuloTecla(teclaDe('parede'))+'] '+
     L('parede','wall')+' '+(paredeCd>0
       ?paredeCd.toFixed(1).replace('.',',')+'s'
       :infinitoFrenetico&&inf&&inf.cargasParede>0
       ?L('grátis ×','free ×')+inf.cargasParede:custoParede());
-  /* a parede (V) fica sempre visível no HUD do desktop, mesmo com o
-     tinteiro cheio; as demais ações de tinta só aparecem com pouca tinta */
-  const paredeEnsinada=!(typeof tutorialAtivo==='function'&&tutorialAtivo()&&
-    faseAtual<=2&&!feitosInicio.parede);
-  /* [V] parede sempre visivel no desktop depois de ensinada, UMA unica vez
-     (antes aparecia duplicado: dicaParedeFixa + dentro de acoesTinta) */
-  const dicaParedeFixa=(!paredeEnsinada||modoToque||telaEstreita?''
-    :' · <span style="opacity:.78">'+infoParede+'</span>');
-  const acoesTinta=(modoToque||innerWidth<760
-    ?(!paredeEnsinada?'':' · '+infoParede)
-    :(paredeEnsinada?tinteiro.atual<40?' · <span style="opacity:.78">['+rotuloTecla(teclaDe('municao'))+'] '+
-        L('munição','ammo')+' '+custoMunicao()+
-        ' · ['+rotuloTecla(teclaDe('traco'))+'] '+L('traço','stroke')+' '+
-        custoTraco()+'</span>':''
-      :' · <span style="opacity:.78">['+rotuloTecla(teclaDe('municao'))+'] '+
-        L('munição','ammo')+' '+custoMunicao()+' · '+infoParede+
-        ' · ['+rotuloTecla(teclaDe('traco'))+'] '+L('traço','stroke')+' '+
-        custoTraco()+'</span>'))+
-    dicaMelee;
+  const itensHud=[];
+  itensHud.push(acaoHud(L('borracha','eraser')+
+    (modoToque||telaEstreita?'':' ['+rotuloTecla(teclaDe('borracha'))+']')+
+    ' ×'+borrachas));
+  /* HUD honesto: o atalho de desenho só aparece depois do tutorial (pág. 3) */
+  if(!(typeof tutorialAtivo==='function'&&tutorialAtivo()&&faseAtual<3))
+    itensHud.push(acaoHud(L('desenhar','draw')+
+      (modoToque||telaEstreita?'':' ['+rotuloTecla(teclaDe('desenhar'))+']')+
+      (recargaDesenho>0?' '+Math.ceil(recargaDesenho)+'s':'')));
+  if(modoToque||telaEstreita){
+    if(paredeEnsinada)itensHud.push(acaoHud(infoParede,.78));
+  }else if(paredeEnsinada){
+    itensHud.push(acaoHud('['+rotuloTecla(teclaDe('municao'))+'] '+
+      L('munição','ammo')+' '+custoMunicao(),.78));
+    itensHud.push(acaoHud(infoParede,.78));
+    itensHud.push(acaoHud('['+rotuloTecla(teclaDe('traco'))+'] '+
+      L('traço','stroke')+' '+custoTraco(),.78));
+  }
+  itensHud.push(acaoHud(modoToque||telaEstreita
+    ?(a.tipo==='punho'?L('botão soco / atirar soca','punch button / shoot punches')
+      :L('botão soco = coronhada','punch button = weapon strike'))
+    :'['+rotuloTecla(teclaDe('melee'))+'] '+
+      (a.tipo==='punho'?L('soco','punch')
+        :a.tipo==='katana'?L('corte','slash')
+        :a.tipo==='marreta'?L('marretada','slam')
+        :a.tipo==='taco'?L('tacada','cue strike'):L('coronhada','strike'))+
+      (a.tipo==='punho'&&!telaEstreita
+        ?L(' · clique alterna E/D',' · click alternates L/R'):''),.85));
+  const acoesTinta=itensHud.join('');
   const htmlHud=(munBaixa||chamasTravado>0
       ?'<span class="'+(chamasTravado>0?'superaquecido':'vermelho')+'">'+
         escapaHtml(nome)+mun+'</span>'
@@ -15142,14 +15199,7 @@ function atualizaHud(){
     (dashCd>0?' · <span style="opacity:.65">dash '+
       dashCd.toFixed(1).replace('.',',')+'s</span>':'')+
     '<br>'+linhaTinta+(linhaChefao?' · '+linhaChefao:'')+
-    '<br><span style="opacity:.88">'+L('borracha','eraser')+(modoToque||telaEstreita?'':' ['+rotuloTecla(teclaDe('borracha'))+']')+' '+'×'+borrachas+
-    /* HUD honesto: o atalho de desenho só aparece quando a mecânica
-       foi ensinada (página 3), ou se o tutorial foi pulado/concluído */
-    (typeof tutorialAtivo==='function'&&tutorialAtivo()&&faseAtual<3?''
-      :' · '+L('desenhar','draw')+(modoToque||telaEstreita?'':' ['+rotuloTecla(teclaDe('desenhar'))+']')+
-        (recargaDesenho>0?' '+Math.ceil(recargaDesenho)+'s':''))+
-    dicaParedeFixa+
-    acoesTinta+'</span>'+
+    '<br><span style="opacity:.88">'+acoesTinta+'</span>'+
     (combo>=2&&comboTimer>0?'<br><span class="marca">combo ×'+combo+
       (infinitoFrenetico&&inf?' · '+L('estilo','style')+' '+
         notaEstiloInfinito()+' '+Math.round(inf.estilo):'')+
@@ -16099,9 +16149,9 @@ function modeloArmaProcedural(tipo,dados){
    Fallback procedural imediato para 'desenhada', 'borracha' ou se os
    dados nao tiverem sido carregados (ex.: harness de testes em Node). */
 const MESHY_POSE_GERAL={
-  pistola:         {s:0.78,x:0.24,y:-0.22,z:-0.8,ry:0.34,rx:.03,rz:-.02,
+  pistola:         {s:0.78,x:0.22,y:-0.175,z:-0.8,ry:0.34,rx:.03,rz:-.02,
     pegada:[0,-.189,-.08],gatilho:[0,-.065,.065],raioPegada:.036},
-  revolver:        {s:0.8,x:0.24,y:-0.22,z:-0.82,ry:0.34,rx:.03,rz:-.02,
+  revolver:        {s:0.8,x:0.22,y:-0.175,z:-0.82,ry:0.34,rx:.03,rz:-.02,
     pegada:[0,-.138,-.042],gatilho:[0,-.065,.01],raioPegada:.035},
   escopeta:        {s:0.84,x:0.21,y:-0.24,z:-0.88,ry:0.36,rx:.03,rz:-.02,
     pegada:[0,-.105,-.244],gatilho:[0,-.065,-.05],raioPegada:.028,
@@ -16333,13 +16383,17 @@ const VM3D_POSE={
 Object.keys(MESHY_POSE_GERAL).forEach(k=>{VM3D_POSE[k]=MESHY_POSE_GERAL[k];});
 const vmCena=new THREE.Scene();
 const vmCamera=new THREE.PerspectiveCamera(50,1,.04,10);
-vmCena.add(new THREE.HemisphereLight(0xfffaf0,0xcabfa4,1.02));
-const vmSol=new THREE.DirectionalLight(0xffffff,1.22);
+vmCena.add(new THREE.HemisphereLight(0xfffaf0,0xb9c9e8,1.08));
+const vmSol=new THREE.DirectionalLight(0xfff6e6,1.34);
 vmSol.position.set(2.5,4,3);vmCena.add(vmSol);
-const vmPreenche=new THREE.DirectionalLight(0xdfe9ff,.62);
+const vmPreenche=new THREE.DirectionalLight(0xd2e4ff,.78);
 vmPreenche.position.set(-3,1.5,2);vmCena.add(vmPreenche);
-const vmRecorte=new THREE.DirectionalLight(0x9fc0ff,.38);
+const vmRecorte=new THREE.DirectionalLight(0x9ec2ff,.62);
 vmRecorte.position.set(2.5,2,-3);vmCena.add(vmRecorte);
+/* luz de recorte baixa: separa o dorso facetado da mao/arma do fundo
+   sem estourar o brilho nem sujar a paleta de caneta azul */
+const vmBorda=new THREE.DirectionalLight(0xffefc4,.32);
+vmBorda.position.set(-1.5,-2.5,-2);vmCena.add(vmBorda);
 const vmGrupo=new THREE.Group();vmCena.add(vmGrupo);
 /* pele de papel desenhada: clara e facetada, sem virar bola bege */
 const matPeleVm=new THREE.MeshLambertMaterial({color:0x2e63c8,flatShading:true}); /* mão azul de caneta, padrão do jogador */
@@ -16490,7 +16544,10 @@ function antebracoVm(g,lado,pulso,apoio,saida){
   /* antebraço curto e fino: termina no cotovelo, de onde o braço
      (ombro→cotovelo, no rig do corpo) continua — nunca um cilindro
      azul gigante terminando solto no meio da tela */
-  const cotovelo=saida||V3(lado*(apoio?.30:.25),apoio?-.62:-.50,.30); /* 0.16: cotovelo fora da tela, braco nao cruza */
+  /* 0.23.1: antebraço mais comprido e apontando para a borda inferior
+     (cotovelo fora do quadro de verdade — na pistola com o cotovelo a
+     .30 o braço parava a ~0,6m da camera e parecia um coto solto) */
+  const cotovelo=saida||V3(lado*(apoio?.34:.29),apoio?-.80:-.68,.52);
   g.userData.antebraco={lado,pulso:pulso.clone(),cotovelo:cotovelo.clone()};
   const dirC=cotovelo.clone().sub(pulso).normalize();
   /* 0.8: antebraco com volume de braco de verdade, afunilando do
@@ -16656,8 +16713,23 @@ function criaMaoPegadaVm(lado,escala,opcoes){
     V3(lado*(raio+.03),.04,-raio*.75)],.0185,
     {normalUnha:V3(lado*.75,.5,-.3)});
   if(opcoes.cabo)
+    /* 0.23.1: na mão de cabo o +Z local é CIMA e o +Y local é a frente;
+       o saída antigo (z=+.08) deitava o antebraço para cima/trás. Com
+       Z negativo o braço desce de verdade e sai pelo canto inferior
+       direito, como na pistola. */
     antebracoVm(g,lado,V3(lado*.04,-.1,-.01),opcoes.apoio,
-      V3(lado*.14,-.25,.08));
+      V3(lado*.16,-.28,-.46));
+  /* Para mão com gatilho (gatilho=true), o eixo +Z local da mão aponta
+     para a CÂMERA: por isso o antebraço com z=+0.08 crescia atrás da mão
+     e sumia. Para essas mãos o antebraço deve sair em direção a baixo e
+     para TRÁS-ABAIXO no quadro — em coordenadas locais isso é -Z local
+     (frente da arma -> para fora do plano da arma em diagonal para o
+     canto inferior da tela) ou pequeno +Z negativo. Escolhemos vetor
+     local (-lado*.08, -.28, -.14): y negativo (para baixo) e z negativo
+     curto (nao entra no antebraço em direção cega à câmera). */
+  else if(opcoes.gatilho)
+    antebracoVm(g,lado,V3(lado*.035,-.095,raio+.045),opcoes.apoio,
+      V3(lado*.06,-.26,-.11));
   else antebracoVm(g,lado,V3(lado*.035,-.095,raio+.045),opcoes.apoio);
   g.scale.setScalar(escala||1);
   return g;
@@ -16896,6 +16968,17 @@ function limpaVmGrupo(){
   vm3dArma=null;vm3dPunhos=null;vm3dPerna=null;vm3dIndice=null;
   vmChaveMontada=undefined;
 }
+/* Converte um ponto do espaco do viewmodel (vx,vy,vz) em coordenada
+   local da mao (desfazendo posicao, rotacao e escala da mao). */
+function pontoLocalNaMao(mao,x,y,z){
+  const inv=mao.quaternion.clone().invert();
+  return new THREE.Vector3(x,y,z).sub(mao.position).applyQuaternion(inv)
+    .divideScalar(mao.scale.x||1);
+}
+function dirCotoveloLocal(mao,pose,suporte,offX,offY,offZ){
+  const p=mao.position;
+  return pontoLocalNaMao(mao,p.x+offX,p.y+offY,p.z+offZ);
+}
 function orientaMaoVm(mao,suporte,pose,apoio){
   const rot=new THREE.Matrix4().makeRotationFromEuler(suporte.rotation);
   const frente=new THREE.Vector3(0,0,1).transformDirection(rot);
@@ -17030,12 +17113,13 @@ function montaViewmodel3d(chave){
   };
   vm3dArma.bocaVm=pontoPegada(vm3dArma.bocaLocal);
   /* mão proporcional à arma: nunca maior que a empunhadura pede */
-  const escalaMao=Math.min(.66,Math.max(.52,.4+pose.s*.3)); /* 0.18 mao grande do esboco, proporcional a arma maior */
+  const escalaMao=Math.min(.66,Math.max(.52,.4+pose.s*.3));
   const raioMao=(pose.raioPegada||.034)/escalaMao;
   const maoDir=criaMaoPegadaVm(1,escalaMao,{
     gatilho:!!pose.gatilho,raio:raioMao,cabo:!!pose.cabo});
   maoDir.position.copy(pontoPegada(pose.pegada));
   orientaMaoVm(maoDir,suporte,pose);
+
   vmGrupo.add(maoDir);
   if(pose.gatilho){
     /* alvo calculado só no espaço do viewmodel: usar worldToLocal aqui
@@ -18632,9 +18716,15 @@ function cartaoLetra(texto,x,y,z,vermelho,baseY){
 function marcadorObjetivo(x,y,z){
   /* losango pequeno e discreto; encolhe/some de perto pra nunca virar
      um triângulo gigante na cara do jogador */
-  const m=new THREE.Mesh(new THREE.OctahedronGeometry(.085,0),
+  const m=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),
     new THREE.MeshBasicMaterial({color:COR.marca}));
-  m.scale.y=1.5;m.position.set(x,y,z);grupoCenario.add(m);
+  m.scale.y=1.5;m.position.set(x,y,z);
+  /* 0.23.1: contorno grafite (técnica clássica de face de trás ampliada)
+     para o losango amarelo não sumir no papel claro a 8–10m de distância */
+  const contorno=new THREE.Mesh(new THREE.OctahedronGeometry(.11*1.28,0),
+    new THREE.MeshBasicMaterial({color:0x23211d,side:THREE.BackSide}));
+  m.add(contorno);
+  grupoCenario.add(m);
   objetosObjetivo.push({mesh:m,baseY:y,fase:rand(0,6),marcador:true});
   return m;
 }
@@ -20018,7 +20108,7 @@ function atualizaObjetivos(dtg,dt){
       const distM=Math.hypot(o.mesh.position.x-jogador.pos.x,
         o.mesh.position.z-jogador.pos.z);
       o.mesh.visible=distM>1.7;
-      const esc=clamp(distM/7,.4,1);
+      const esc=clamp(distM/7,.4,1.25);
       o.mesh.scale.set(esc,esc*1.5,esc);
       o.mesh.position.y=o.baseY+Math.sin(tempoFase*2.4+o.fase)*.06*fm;
       o.mesh.rotation.y+=dt*2.4;
@@ -28702,7 +28792,7 @@ function reinicia(novaFase,defCustom){
   /* clima de luz por capítulo: mesma identidade, temperatura própria */
   const climas=[0xf4f1e8,0xeef2f8,0xf1efe9,0xeef4f2,0xf3ead9,0xf6ecec];
   const fundo=new THREE.Color(climas[def.capitulo]||0xf4f1e8);
-  scene.background.copy(fundo);scene.fog.color.copy(fundo);
+  aplicaCeuPagina(fundo.getHex(),false);scene.fog.color.copy(fundo);
   sol.intensity=[1.15,1.05,1.0,1.22,1.12,1.1][def.capitulo]||1.15;
   /* temperatura e profundidade proprias de cada cenario */
   const luzPagina={'a folha infinita':[0xffffff,1.24,20,72],
@@ -28724,7 +28814,7 @@ function reinicia(novaFase,defCustom){
   preenchimento.intensity=.3+def.capitulo*.05;
   if(mutadorAtivoHoras('pagina-escura')){
     const escuro=new THREE.Color(0x17181d);
-    scene.background.copy(escuro);scene.fog.color.copy(escuro);
+    aplicaCeuPagina(0x17181d,true);scene.fog.color.copy(escuro);
     scene.fog.near=5;scene.fog.far=27;
     sol.intensity*=.42;preenchimento.intensity=.1;
   }

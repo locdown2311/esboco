@@ -2,7 +2,49 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.23** (exibida no menu principal do jogo).
+Versão atual: **0.23.1** (exibida no menu principal do jogo).
+
+## 0.23.1
+
+Lapidação **somente visual** sobre a 0.23 — sem mecânica, colisor ou
+balanceamento novo:
+- **Céu de folha de caderno**: nuvens em traço solto de lápis e hachura
+  suave desenhadas em canvas, tintadas pela cor do capítulo e aplicadas
+  em `scene.background` (sem geometria nem draw call extra; modo
+  `página escura` continua com fundo liso).
+- **Vignette de folha** somado ao `#papel` (grão existente) para
+  enquadrar a cena, sem custo de GPU.
+- **Luz do viewmodel mais volumétrica**: preenchimento azulado, recorte
+  mais presente e luz de borda baixa, separando os braços facetados e
+  as armas escuras do fundo.
+- **Análise do POV real com HUD** (capturas com interface completa):
+  - Pistola e revólver tinham a mão abaixo da borda inferior da tela
+    (só os dedos apareciam e o braço ficava escondido); pose de ambas
+    subida (`y: -0.22 → -0.175`, `x: 0.24 → 0.22`) e direção do
+    antebraço para mãos com gatilho ajustada para o espaço local certo
+    — agora a palma, os dedos e o punho aparecem inteiros.
+  - Prompt `[E]` movido de `bottom: 25vh` (cobria o cano e a mão) para
+    `bottom: 12.5vh` com fonte e largura menores.
+  - HUD inferior com `white-space:nowrap` em cada ação (`[V] parede`,
+    `[N] munição`, `[Z] traço`, `[B] coronhada`) para não quebrar nomes
+    no meio de uma linha.
+- **Rodada 2 do POV real (16 armas + telas)**:
+  - Armas de cabo (`katana`, `marreta`, `taco`): o antebraço direito
+    saía deitado para cima/trás porque na mão de cabo o `+Z` local é
+    cima — o `saida` do `antebracoVm` passou a usar `Z` negativo
+    (`V3(lado*.16,-.28,-.46)`), e o braço agora desce em diagonal pelo
+    canto inferior direito em vez de parecer um bloco caído.
+  - HUD inferior reescrito: cada ação é um `inline-block` que cabe
+    inteiro na linha ou desce inteiro, sem `·` órfão no fim da linha;
+    largura do HUD de 460px → 520px para os pares caberem juntos.
+  - Cartão de tutorial/conquista (`#anotacao`) desceu para
+    `top:max(124px,15.5vh)` — antes encostava no canto inferior do
+    cartão de objetivo em 1280×800.
+- **Rodada 3 (legibilidade de objetivo)**:
+  - Marcador de objetivo (losango amarelo) era um ponto de ~10px que
+    sumia no papel claro a 8–10m: raio base `0.085 → 0.11`, contorno
+    grafite com `BackSide` (outline clássico) e escala máxima de longe
+    `1 → 1.25`. Continua discreto e some de perto como antes.
 
 ## 0.23
 
