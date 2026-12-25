@@ -2,7 +2,56 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.22** (exibida no menu principal do jogo).
+Versão atual: **0.22.1** (exibida no menu principal do jogo).
+
+## 0.22.1 (PR corretivo da auditoria dos PRs #13–#24)
+
+Empilhado sobre o PR #24 (`correcao-total-0.22`). Só corrige defeitos
+encontrados na revisão cruzada — sem mecânica nova:
+- **Assistência de mira (acessibilidade)** volta a funcionar no tiro real
+  (`direcaoAssistida()` estava órfã desde a 0.14; testado no jogo real:
+  desligada erra o alvo raspando, ligada acerta).
+- **Convergência da bala no ponto real sob a mira** (inimigo sob a mira ou
+  parede mais próxima, em vez de fixa num ponto cego a 30m) e **origem
+  protegida contra paredes/quinas** (testa `segmentoColisor` entre o olho/
+  corpo e a boca projetada; nunca nasce a 0,55m através de parede lateral).
+- **`bocaLocal` mais precisa**: minigun usa a malha `canos` (não a ponta
+  da carcaça), besta usa a calha real do virote (`y=0,042`), mediana do Y
+  da ponta ignora mira alta, e `pontoPegada` respeita escala não uniforme
+  (`arma.scale.x*1.55` da katana). Flash CSS reseta `left/top` no fallback.
+- **Recuo de mira volta de verdade**: `pitch/yaw` somam o recuo acumulado
+  e voltam elasticamente (antes só o viewmodel 3D voltava).
+- **Minigun esquenta os canos certo**: `matCanos` lê `calorMinigun` (antes
+  lia `superaquecimento` do lança-chamas). Dispersão usa `.55` só quando o
+  tiro segurado realmente está ativo; lança-tintas recebe `fatorDispersao`.
+- **Folhas Arrancadas coerentes com as próprias regras**: hospital volta a
+  ter tinta infinita (como dizem `regra` e `nota`) e recusa armas — formas
+  de ataque proibidas são bloqueadas em `confirmaDesenho()` **antes** de
+  cobrar tinta; fliperama ("só melee") volta a aceitar só escudo desenhado
+  (sem shuriken/bumerangue à distância) e também checa antes de cobrar;
+  gráfica noturna recupera a regen de tinta que sustentava o "desenho
+  obrigatório".
+- **Melee**: `comboT` deixa de ser decrementado 2× por frame (janela volta
+  a ser os 1,35s projetados). **Stun** não tem mais teto brusco de 1,5s que
+  cortava granadas, tanque (2,1s) e palavras (2,2s) no 1º frame.
+- **Estande**: pausar (P) congela o desafio melee de 30s, o timer de
+  reposição da bancada e os respawns (timers do rack usam `dt`, não
+  `performance.now()`).
+- **Save**: `restauraSeCorrompido()` roda em `<script>` **antes** do script
+  principal (evita `inicializaHoras()`/migração zerarem `esboco-horas` e
+  `esboco-progresso` antes do restore); backup cobre também `esboco-migracao`
+  e recordes diários `esboco-dia-*`.
+- **HUD / pickups / movimento**: `[V] parede` aparece uma única vez no HUD
+  e só é dado como ensinado após a página 2; pickups não somam o delta de
+  altura em dobro, `encostado` apoia a base real do modelo no chão e arma
+  arremessada usa o mesmo `FATOR_TAMANHO_ARMA` do pickup; sway respeita
+  `config.reduzirMovimento`.
+- **Suíte Node 95/95 passando (exit 0)**: o stub recebeu `Matrix4`,
+  `Quaternion`, `Euler`, `localToWorld` e `project/unproject` matemáticos
+  reais (antes eram stubs zerados que impediam montar o viewmodel e faziam
+  o tiro testado cair sempre no fallback de quadril) e os testes passaram a
+  aguardar o tempo real da esfregada da borracha, testar o infinito clássico
+  no diretor certo e alinhar mira/posição.
 
 ## 0.22
 
