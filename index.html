@@ -7477,7 +7477,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.19';
+const VERSAO_JOGO='0.20';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -37600,7 +37600,9 @@ document.body.appendChild(virada);
 function viraPagina(){virada.classList.remove('vira');void virada.offsetWidth;virada.classList.add('vira');}
 /* save à prova de falha: cópia de segurança das chaves principais;
    se a principal corromper, restaura da cópia no próximo boot */
-var CHAVES=['esboco-progresso','esboco-campanha','esboco-conquistas','esboco-config','esboco-horas','esboco-stats','esboco-telemetria','esboco-ngplus','esboco-infinito','esboco-infinito-stats','esboco-folhas-arrancadas','esboco-speedrun','esboco-boss-rush','esboco-desafio-chefe','esboco-arena','esboco-galeria','esboco-formas','esboco-frases','esboco-treino','esboco-pb','esboco-recorde','esboco-cem']; /* 0.12: backup cobre todas as chaves de progresso reais */
+var CHAVES=['esboco-progresso','esboco-campanha','esboco-conquistas','esboco-config','esboco-horas','esboco-stats','esboco-telemetria','esboco-ngplus','esboco-infinito','esboco-infinito-stats','esboco-folhas-arrancadas','esboco-speedrun','esboco-boss-rush','esboco-desafio-chefe','esboco-arena','esboco-galeria','esboco-formas','esboco-frases','esboco-treino','esboco-pb','esboco-recorde','esboco-cem','esboco-flipbook-melhor','esboco-ja-jogou','esboco-ricochete-visto']; /* 0.20: backup cobre todas as chaves de progresso reais (incl. flipbook/ja-jogou/ricochete) */
+/* 0.20 lapidação save: fechar/trocar de aba grava o backup na hora */
+addEventListener('pagehide',function(){try{backupSave();}catch(e){}});
 function backupSave(){CHAVES.forEach(function(k){try{var v=localStorage.getItem(k);
   if(v){JSON.parse(v);localStorage.setItem(k+'-backup09',v);}}catch(e){}});}
 function restauraSeCorrompido(){CHAVES.forEach(function(k){try{var v=localStorage.getItem(k);

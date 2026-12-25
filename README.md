@@ -2,7 +2,15 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.19** (exibida no menu principal do jogo).
+Versão atual: **0.20** (exibida no menu principal do jogo).
+
+## 0.20
+
+Lapidação do que já existe, sem acrescentar nada novo: fiscalização
+visual das páginas/modos, backup de save cobrindo também flipbook,
+ja-jogou e ricochete-visto, e backup imediato ao fechar/trocar de aba
+(pagehide). Proporção, braço facetado, melee, estande e bala da boca
+do cano preservados.
 
 ## 0.19
 
