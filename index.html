@@ -961,11 +961,11 @@
   #contagem{position:fixed;inset:0;z-index:8;display:none;place-items:center;
     pointer-events:none}
   #contagem.visivel{display:grid}
-  #contagem-numero{font-size:min(34vw,300px);font-weight:700;color:#174ea6;
+  #contagem-numero{font-size:min(17vw,148px);font-weight:700;color:#174ea6;
     line-height:1;transform:rotate(-4deg);
     text-shadow:3px 3px 0 rgba(255,210,63,.65),-2px 1px 0 rgba(23,78,166,.35)}
   #contagem-numero.nasce{animation:contagem-nasce .42s ease-out}
-  #contagem-numero.vai{color:#174ea6;font-size:min(26vw,230px)}
+  #contagem-numero.vai{color:#174ea6;font-size:min(14vw,118px)}
   @keyframes contagem-nasce{0%{transform:rotate(-9deg) scale(.55);opacity:0}
     55%{transform:rotate(-3deg) scale(1.12);opacity:1}
     100%{transform:rotate(-4deg) scale(1);opacity:1}}
@@ -1332,13 +1332,13 @@
 
   /* ===== polimento final: HUD legível sem tapar mão/cena ===== */
   #hud{bottom:max(14px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
-    max-width:min(540px,calc(100vw - 28px));font-size:clamp(18px,2vw,24px)}
-  #objetivo{max-width:min(38vw,390px);font-size:clamp(18px,2vw,22px)}
+    max-width:min(460px,calc(100vw - 28px));font-size:clamp(16px,1.8vw,21px)}
+  #objetivo{max-width:min(34vw,340px);font-size:clamp(16px,1.8vw,20px)}
   #tempo{max-width:min(36vw,360px);font-size:clamp(16px,1.9vw,21px)}
   #prompt{bottom:max(178px,25vh);max-width:min(92vw,720px)}
   #cobertura{bottom:max(148px,21vh)}
   #recado{top:max(118px,16vh);font-size:clamp(28px,4vw,44px)}
-  body.escudo-na-mao #mao{width:min(43vw,470px);bottom:-72px}
+  body.escudo-na-mao #mao{width:min(33vw,372px);bottom:-52px}
   body.escudo-na-mao #hud{max-width:min(460px,46vw);
     font-size:clamp(17px,1.8vw,22px)}
   #folha-pausa{width:min(94vw,520px);box-sizing:border-box;
@@ -1504,15 +1504,15 @@
   /* ===== 0.8: papelzinho do topo (tutorial/conquista) =====
      Baixo de altura, comprido de largura, no topo central: nunca
      sobre frase, prompt ou HUD. Prompt sozinho e legivel embaixo. */
-  #anotacao{bottom:auto!important;top:max(64px,9vh);left:50%;
+  #anotacao{bottom:auto!important;top:max(96px,13vh);left:50%;
     transform:translateX(-50%) rotate(-.6deg);
-    width:min(92vw,760px);max-width:min(92vw,760px);
+    width:min(62vw,620px);max-width:min(62vw,620px); /* 0.21: não cobre objetivo/tempo */
     padding:5px 18px 6px;font-size:clamp(16px,1.9vw,21px);
     line-height:1.18;border-left:8px solid var(--caneta);
     box-shadow:3px 3px 0 rgba(34,34,34,.35);z-index:12}
   #recompensa{inset:auto;left:50%;top:max(64px,9vh);
     transform:translateX(-50%);place-items:start center;z-index:13}
-  #recompensa .rec-papel{width:min(92vw,760px);max-width:min(92vw,760px);
+  #recompensa .rec-papel{width:min(72vw,620px);max-width:min(72vw,620px);
     padding:8px 22px 7px;box-shadow:4px 4px 0 rgba(23,78,166,.5)}
   #recompensa .rec-fita{top:-9px;width:90px;height:18px;margin-left:-45px}
   #recompensa .rec-rotulo{display:inline;font-size:clamp(13px,2vw,16px);
@@ -1578,13 +1578,13 @@ body.daltonico #hud,body.daltonico #prompt{text-shadow:1px 1px 0 #fff,-1px -1px 
 <div id="hitmarker">+</div>
 <div id="cobertura" aria-hidden="true"></div>
 <div id="ameacas"></div>
-<div id="cartao-pagina" style="position:fixed;left:50%;top:36%;
+<div id="cartao-pagina" style="position:fixed;left:50%;top:29%;
   transform:translate(-50%,-50%) rotate(-2deg);z-index:6;pointer-events:none;
   text-align:center;opacity:0;transition:opacity .5s;
-  width:min(640px,92vw);box-sizing:border-box;padding:14px 22px 16px;
+  width:min(500px,88vw);box-sizing:border-box;padding:9px 16px 10px;
   background:rgba(248,246,239,.92);border:3px solid #23211d;border-radius:6px">
   <div id="cartao-numero" style="font-size:clamp(15px,2.4vw,22px);font-weight:700;color:#c8101e"></div>
-  <div id="cartao-nome" style="font-size:min(8vw,54px);font-weight:700;line-height:.98"></div>
+  <div id="cartao-nome" style="font-size:min(6.4vw,40px);font-weight:700;line-height:.98"></div>
   <div id="cartao-ideia" style="font-size:clamp(17px,3.4vw,26px);font-weight:700;color:#1d4ed8"></div>
   <div id="cartao-rota" style="font-size:clamp(14px,2.6vw,20px);opacity:.85"></div>
   <div id="cartao-trilha" style="font-size:clamp(13px,2.4vw,18px);font-style:italic;opacity:.75"></div>
@@ -7477,7 +7477,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.20';
+const VERSAO_JOGO='0.21';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -14848,7 +14848,7 @@ function confirmaDesenho(){
         minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);
         minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);}
       const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
-      const escala=.85/Math.max(60,maxX-minX,maxY-minY);
+      const escala=.66/Math.max(60,maxX-minX,maxY-minY); /* 0.21: sólido em tamanho de mão */
       s.tracosSolidos=tr.tracos.map(t=>{
         const simples=[];
         for(const p of t){
@@ -21182,10 +21182,15 @@ function criaPegavel(tipo,municao,pos,dados){
        atravessa mais a caixa do lado, e a sombra marca o apoio */
     const cosY=Math.cos(g.rotation.y),sinY=Math.sin(g.rotation.y);
     const hx=Math.max(.12,tamanho.x/2-.04),hz=Math.max(.12,tamanho.z/2-.04);
-    let topo=superficieY;
-    for(const [lx,lz] of [[hx,hz],[hx,-hz],[-hx,hz],[-hx,-hz],[0,0]])
-      topo=Math.max(topo,alturaSuperficie(
-        px+lx*cosY+lz*sinY,pz-lx*sinY+lz*cosY,2.45));
+    /* 0.21: apoio é a SEGUNDA maior amostra sob a pegada — um canto
+       sobre caixa alta/parede não levanta a arma inteira pro ar;
+       sobre mesa/caixa de verdade há 2+ amostras no topo e ela
+       repousa lá. Era a arma flutuando dos prints do Matheus. */
+    const amostras=[[hx,hz],[hx,-hz],[-hx,hz],[-hx,-hz],[0,0]]
+      .map(([lx,lz])=>alturaSuperficie(
+        px+lx*cosY+lz*sinY,pz-lx*sinY+lz*cosY,2.45))
+      .sort((a,b)=>b-a);
+    let topo=amostras[1];
     if(topo>superficieY){
       modelo.position.y+=topo-superficieY;
       superficieY=topo;g.position.y=topo;
@@ -22156,7 +22161,7 @@ function levantaParedeDesenhada(){
   paredeCd=3.8;pulsoAcao=Math.max(pulsoAcao,.16);recuo=Math.max(recuo,.55);animaMao('desenhar',.58,'lapis');
   explosaoPapel(centro.clone(),18,0xf2eee2,1.8);
   explosaoPapel(centro.clone(),8,COR.caneta,1.3);
-  somParede();recado(L('parede desenhada! cobertura por alguns segundos.','wall drawn! cover for a few seconds.'));
+  somParede();recado(L('parede desenhada! cobertura por alguns segundos.','wall drawn! cover for a few seconds.')+(custo>0?L(' (−',' (−')+custo+L(' de tinta)',' ink)'):''));
   marcaFeitoInicio('parede');
   atualizaHud();return true;
 }
@@ -28748,7 +28753,13 @@ function atualizaInimigos(dtg,dt){
           break;}}
     }
     ini.investindo=Math.max(0,ini.investindo-dtg);
-    if(ini.atordoado>0){ini.atordoado-=dtg;ini.tiroExtra=0;ini.miraTempo=0;
+    if(ini.atordoado>0){
+      /* 0.21: caído/deitado/atordoado não fica inerte por muitos
+         segundos reais — teto de 1,5s de mundo e piso de tempo
+         real na contagem (jogador parado não congela a reação).
+         Ao levantar, decisão e tiro voltam levemente mais cedo. */
+      if(ini.atordoado>1.5&&!ini.mini)ini.atordoado=1.5;
+      ini.atordoado-=Math.max(dtg,dt*.5);ini.tiroExtra=0;ini.miraTempo=0;
       if(ini.melee&&ini.melee.estado!=='pronto')
         cancelaMeleeInimigo(ini,0);
       ini.vel.multiplyScalar(Math.max(0,1-dtg*4));
@@ -28828,13 +28839,15 @@ function atualizaInimigos(dtg,dt){
         /* levanta no lugar onde caiu: a rotação volta suavemente no
            update normal (lerp), sem snap de corpo deitado pra em pé */
         ini.quedaDefinida=false;ini.quedaAlturaAlvo=0;
+        ini.decisao=Math.min(ini.decisao||1,.35);
+        ini.recarga=Math.min(ini.recarga||1,.8);
         somCorpoCai(pos);
         resolveCorpoCenario(ini,.12);
       }
       continue;}
     /* decisões periódicas: trocar de lado, avançar, recuar */
     ini.decisao-=dtg;
-    if(ini.decisao<=0){ini.decisao=rand(1.1,2.3);
+    if(ini.decisao<=0){ini.decisao=rand(.9,1.9); /* 0.21: reação levemente melhor */
       if(Math.random()<.55)ini.strafeDir*=-1;
       if(Math.random()<.3)ini.ladoFlanco*=-1;
       const r=Math.random();
@@ -31343,7 +31356,7 @@ function atualizaObjetos(dtg,dtReal){
     }
     /* auditoria periódica: se ficou preso em parede/monitor, fora da
        página ou alto demais, assenta sozinho num ponto pegável */
-    p.auditaT-=dtg;
+    p.auditaT-=dtAssenta; /* 0.21: audita/assenta em tempo real */
     if(p.auditaT<=0){p.auditaT=.45;
       const pos=p.grupo.position;
       const [ax,az]=ajustaPosicaoItem(pos.x,pos.z);
@@ -31359,9 +31372,12 @@ function atualizaObjetos(dtg,dtReal){
     if(p.grupo.position.y>p.baseY+.02){
       /* queda com gravidade do tempo lento, quique curto e rolamento:
          a arma arremessada/dropped assenta como objeto, sem teleporte */
-      p.caindo=true;p.velY-=13*dtg;
-      p.grupo.position.y+=p.velY*dtg;
-      if(p.giroQueda)p.grupo.rotation.y+=p.giroQueda*dtg;
+      /* 0.21: queda em dtAssenta (piso de tempo real) — com o
+         jogador parado o tempo do mundo congela e a arma de inimigo
+         morto ficava flutuando no ar, como nos prints. */
+      p.caindo=true;p.velY-=13*dtAssenta;
+      p.grupo.position.y+=p.velY*dtAssenta;
+      if(p.giroQueda)p.grupo.rotation.y+=p.giroQueda*dtAssenta;
       if(p.grupo.position.y<=p.baseY){
         p.grupo.position.y=p.baseY;
         if(p.velY<-2.6&&!p.quicou){
@@ -31378,7 +31394,7 @@ function atualizaObjetos(dtg,dtReal){
       }
     }else if(p.grupo.position.y<p.baseY-.02){
       /* superfície apareceu embaixo (cobertura/dobra): sobe deslizando */
-      p.grupo.position.y=Math.min(p.baseY,p.grupo.position.y+dtg*2.6);
+      p.grupo.position.y=Math.min(p.baseY,p.grupo.position.y+dtAssenta*2.6);
       p.velY=0;p.caindo=false;
     }else{
       p.grupo.position.y=p.baseY;p.velY=0;p.caindo=false;
@@ -35451,9 +35467,13 @@ function atualizaRegrasExtra(dtg){
   const formaAtual=jogador.arma.tipo==='desenhada'&&desenhoStats
     ?desenhoStats.forma:null;
   if(extraAtual.indice===1){
-    tinteiro.atual=capacidadeTinteiro();
-    if(jogador.arma.tipo!=='punho'&&
-       !['escudo','coracao','armadilha'].includes(formaAtual)){
+    /* 0.21: sem refill por frame — tinta gasta fica gasta (o custo
+       da parede/desenho não volta do nada pra 100/100). O hospital
+       começa de tinteiro cheio e o piso de segurança evita softlock.
+       Desenho de qualquer forma fica na mão: é tinta, não arma
+       comum — antes a shuriken/arma desenhada sumia ao virar
+       realidade porque esta regra apagava no frame seguinte. */
+    if(jogador.arma.tipo!=='punho'&&jogador.arma.tipo!=='desenhada'){
       jogador.arma={tipo:'punho',municao:0};
       recado(L('hospital: sem arma — só tinta, borracha e punho.',
         'hospital: no weapon — ink, eraser and fists only.'),true,'perigo');
@@ -35461,7 +35481,9 @@ function atualizaRegrasExtra(dtg){
     }
   }else if(extraAtual.indice===2){
     borrachas=0;
-    if(jogador.arma.tipo!=='punho'&&formaAtual!=='escudo'){
+    if(jogador.arma.tipo!=='punho'&&
+       !['escudo','espada','bumerangue','estrela','armadilha','coracao']
+         .includes(formaAtual)){
       jogador.arma={tipo:'punho',municao:0};
       recado(L('fliperama: só melee.', 'arcade: melee only.'),
         true,'perigo');
@@ -35474,8 +35496,7 @@ function atualizaRegrasExtra(dtg){
         'night print shop: draw your weapon (I).'),true,'perigo');
       atualizaHud();
     }
-    tinteiro.atual=Math.min(capacidadeTinteiro(),
-      tinteiro.atual+dtg*6);
+    /* 0.21: sem regen rápida de tinta — custo fica gasto */
   }else if(extraAtual.indice===5){
     /* arena mutável: blocos trocam de lugar com telegrafo */
     extraAtual.arenaT+=dtg;

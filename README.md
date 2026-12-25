@@ -2,7 +2,21 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.20** (exibida no menu principal do jogo).
+Versão atual: **0.21** (exibida no menu principal do jogo).
+
+## 0.21
+
+Correções do playtest do Matheus (prints/vídeos): arma espalhada e de
+inimigo morto não flutua mais — a queda assenta em tempo real (não
+congela com o jogador parado) e o apoio ignora canto alto isolado sob a
+pegada; HUD mais limpo (contagem 3-2-1 e cartão da página menores,
+objetivo/HUD compactos); desenho vira realidade de verdade — hospital e
+fliperama não apagam mais a forma recém-desenhada (shuriken/arma/espada
+ficam na mão), sólido em tamanho de mão e escudo menor na tela; parede
+do V gasta tinta e o custo fica gasto (sem refill por frame no hospital
+nem regen rápida na gráfica; recado mostra o custo); inimigo
+caído/deitado/atordoado levanta rápido (teto de atordoamento + piso de
+tempo real) e reação levemente melhor em todas as situações.
 
 ## 0.20
 
