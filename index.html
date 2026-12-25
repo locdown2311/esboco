@@ -7477,7 +7477,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.17';
+const VERSAO_JOGO='0.18';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -16041,45 +16041,45 @@ function modeloArmaProcedural(tipo,dados){
    Fallback procedural imediato para 'desenhada', 'borracha' ou se os
    dados nao tiverem sido carregados (ex.: harness de testes em Node). */
 const MESHY_POSE_GERAL={
-  pistola:         {s:0.6,x:0.22,y:-0.2,z:-0.88,ry:0.34,rx:.03,rz:-.02,
+  pistola:         {s:0.78,x:0.24,y:-0.22,z:-0.8,ry:0.34,rx:.03,rz:-.02,
     pegada:[0,-.189,-.08],gatilho:[0,-.065,.065],raioPegada:.036},
-  revolver:        {s:0.62,x:0.22,y:-0.2,z:-0.9,ry:0.34,rx:.03,rz:-.02,
+  revolver:        {s:0.8,x:0.24,y:-0.22,z:-0.82,ry:0.34,rx:.03,rz:-.02,
     pegada:[0,-.138,-.042],gatilho:[0,-.065,.01],raioPegada:.035},
-  escopeta:        {s:0.64,x:0.19,y:-0.22,z:-0.95,ry:0.36,rx:.03,rz:-.02,
+  escopeta:        {s:0.84,x:0.21,y:-0.24,z:-0.88,ry:0.36,rx:.03,rz:-.02,
     pegada:[0,-.105,-.244],gatilho:[0,-.065,-.05],raioPegada:.028,
     mao2:[0,-.02,.5],apoio:'horizontal'},
-  submetralhadora: {s:0.66,x:0.2,y:-0.21,z:-0.92,ry:0.36,rx:.03,rz:-.02,
+  submetralhadora: {s:0.86,x:0.22,y:-0.23,z:-0.85,ry:0.36,rx:.03,rz:-.02,
     pegada:[0,-.11,-.017],gatilho:[0,-.055,.065],mao2:[0,-.01,.335],
     raioPegada:.033},
-  besta:           {s:0.6,x:0.17,y:-0.19,z:-1.0,ry:0.3,rx:.02,rz:-.01,
+  besta:           {s:0.78,x:0.19,y:-0.21,z:-0.92,ry:0.3,rx:.02,rz:-.01,
     pegada:[0,-.128,-.002],gatilho:[0,-.075,.09],mao2:[0,-.03,.25],
     apoio:'horizontal',raioPegada:.03},
-  franco:          {s:0.56,x:0.19,y:-0.22,z:-1.0,ry:0.36,rx:.02,rz:-.01,
+  franco:          {s:0.74,x:0.21,y:-0.24,z:-0.92,ry:0.36,rx:.02,rz:-.01,
     pegada:[0,-.138,-.027],gatilho:[0,-.065,.07],raioPegada:.022,
     mao2:[0,-.03,.4],apoio:'horizontal'},
-  minigun:         {s:0.58,x:0.17,y:-0.3,z:-1.02,ry:0.34,rx:.02,rz:-.01,
+  minigun:         {s:0.86,x:0.18,y:-0.36,z:-0.9 /* 0.18 minigun enorme/pesada, presenca maxima abaixo do centro */,ry:0.34,rx:.02,rz:-.01,
     pegada:[0,-.14,-.04],gatilho:[0,-.03,.05],raioPegada:.029,
     mao2:[0,.19,.36],apoio:'alca'},
-  marreta:         {s:0.56,x:0.19,y:-0.24,z:-0.98,ry:0.28,rx:-.12,rz:-.18,
+  marreta:         {s:0.72,x:0.21,y:-0.26,z:-0.9,ry:0.28,rx:-.12,rz:-.18,
     pegada:[0,0,-.16],mao2:[0,0,.22],cabo:true,raioPegada:.034},
-  taco:            {s:0.52,x:0.19,y:-0.22,z:-0.96,ry:0.26,rx:-.08,rz:-.14,
+  taco:            {s:0.68,x:0.21,y:-0.24,z:-0.88,ry:0.26,rx:-.08,rz:-.14,
     pegada:[0,0,-.12],mao2:[0,0,.20],cabo:true,raioPegada:.03},
-  chamas:          {s:0.58,x:0.2,y:-0.21,z:-0.95,ry:0.36,rx:.03,rz:-.02,
+  chamas:          {s:0.76,x:0.22,y:-0.23,z:-0.88,ry:0.36,rx:.03,rz:-.02,
     pegada:[0,-.207,-.022],gatilho:[0,-.11,.07],mao2:[0,-.06,.53],
     raioPegada:.027},
-  tinta:           {s:0.6,x:0.2,y:-0.2,z:-0.92,ry:0.36,rx:.03,rz:-.02,
+  tinta:           {s:0.78,x:0.22,y:-0.22,z:-0.85,ry:0.36,rx:.03,rz:-.02,
     pegada:[0,-.148,-.026],gatilho:[0,-.11,.045],mao2:[0,-.05,.3],
     raioPegada:.028},
-  grampos:         {s:0.58,x:0.19,y:-0.23,z:-0.95,ry:0.36,rx:.03,rz:-.02,
+  grampos:         {s:0.76,x:0.21,y:-0.25,z:-0.88,ry:0.36,rx:.03,rz:-.02,
     pegada:[0,-.262,-.01],gatilho:[0,-.15,.13],mao2:[0,-.18,.38],
     raioPegada:.033},
-  katana:          {s:0.68,x:0.18,y:-0.28,z:-1.02,ry:0.3,rx:.52,rz:-.30,
+  katana:          {s:0.86,x:0.2,y:-0.3,z:-0.94,ry:0.3,rx:.52,rz:-.30,
     pegada:[0,0,-.10],mao2:[0,0,-.30],cabo:true,raioPegada:.028},
-  garrafa:         {s:0.48,x:0.22,y:-0.22,z:-0.86,ry:0.32,rx:.26,rz:-.22,
+  garrafa:         {s:0.62,x:0.24,y:-0.24,z:-0.8,ry:0.32,rx:.26,rz:-.22,
     pegada:[0,-.04,0],raioPegada:.055},
-  granada:         {s:0.36,x:0.22,y:-0.21,z:-0.84,ry:0.3,rx:.08,rz:-.12,
+  granada:         {s:0.47,x:0.24,y:-0.23,z:-0.78,ry:0.3,rx:.08,rz:-.12,
     pegada:[0,-.03,0],raioPegada:.07},
-  tinteiro:        {s:0.42,x:0.22,y:-0.22,z:-0.86,ry:0.32,rx:.06,rz:-.04,
+  tinteiro:        {s:0.55,x:0.24,y:-0.24,z:-0.8,ry:0.32,rx:.06,rz:-.04,
     pegada:[0,-.05,0],raioPegada:.075}};
 
 const _meshyCacheGeo=new Map(),_meshyCacheMat=new Map(),_meshyCacheTex=new Map(),
@@ -16365,7 +16365,7 @@ function anelVm(g,centro,dir,raio,tubo,mat){
 /* dedo com falanges grossas, nós, sulcos e unha. A normal da unha é
    explícita porque ela muda entre mão aberta, punho e pegada. */
 function dedoVm(g,pontos,r0,opcoes){
-  opcoes=opcoes||{};r0*=1.22; /* dedo com volume, nunca palito esquelético */
+  opcoes=opcoes||{};r0*=1.34; /* 0.18 dedo grosso do esboco */
   /* comprimento TOTAL travado: dedo nenhum passa de .3 de caminho;
      se as âncoras vierem longe, o dedo inteiro encolhe em direção à
      base e dobra — nunca estica como poste, em nenhuma arma */
@@ -16434,27 +16434,27 @@ function antebracoVm(g,lado,pulso,apoio,saida){
   /* 0.8: antebraco com volume de braco de verdade, afunilando do
      cotovelo pro pulso, manga larga conectada — sem tubo fino */
   g.add(prismaVm(pulso.clone().addScaledVector(dirC,-.04),
-    pulso.clone().addScaledVector(dirC,.035),.044,.052));
+    pulso.clone().addScaledVector(dirC,.035),.058,.068)); /* 0.18 antebraco grande facetado do esboco */
   const fimPunho=pulso.clone().lerp(cotovelo,.16);
   g.add(prismaVm(pulso.clone().addScaledVector(dirC,.02),fimPunho,
-    .048,.054,matPeleVm)); /* 0.17 punho azul, sem faixa branca bolota */
-  anelVm(g,fimPunho,dirC,.062,.007,matPunhoVm);
+    .062,.07,matPeleVm)); /* 0.18 punho natural azul, sem faixa branca/bolota */
+  anelVm(g,fimPunho,dirC,.078,.005,matPeleSombraVm);
   const meioBraco=fimPunho.clone().lerp(cotovelo,.52);
-  g.add(prismaVm(fimPunho,meioBraco,.043,.05,matMangaVm));
-  g.add(prismaVm(meioBraco,cotovelo,.05,.045,matMangaVm));
-  anelVm(g,meioBraco,dirC,.069,.004,matContornoVm);
+  g.add(prismaVm(fimPunho,meioBraco,.062,.072,matMangaVm));
+  g.add(prismaVm(meioBraco,cotovelo,.072,.066,matMangaVm));
+  anelVm(g,meioBraco,dirC,.088,.004,matContornoVm);
   const meio2=fimPunho.clone().lerp(cotovelo,.78);
-  anelVm(g,meio2,dirC,.065,.0036,matContornoVm);
+  anelVm(g,meio2,dirC,.082,.0036,matContornoVm);
   /* hachura discreta de caneta ao longo da manga */
   /* 0.16: planos facetados + hachura de caneta azul (tons claro/escuro) */
-  [.22,.45,.68].forEach((t,i)=>{
+  [.15,.32,.5,.68,.85].forEach((t,i)=>{
     const c=fimPunho.clone().lerp(cotovelo,t);
-    const faceta=esferaVm(c.x+lado*.02,c.y+.038,c.z,.036,.02,.07,
+    const faceta=esferaVm(c.x+lado*.025,c.y+.05,c.z,.048,.026,.09,
       i%2?matPeleSombraVm:matPeleVm,[.3,lado*.5,lado*.2]); g.add(faceta);
   });
-  [-.045,-.02,.005,.03,.05].forEach(desvio=>{
-    const a=fimPunho.clone().lerp(cotovelo,.3);a.x+=desvio;a.y+=.052;
-    const b=fimPunho.clone().lerp(cotovelo,.72);b.x+=desvio*1.4;b.y+=.058;
+  [-.06,-.04,-.02,0,.02,.04,.06].forEach(desvio=>{
+    const a=fimPunho.clone().lerp(cotovelo,.3);a.x+=desvio;a.y+=.068;
+    const b=fimPunho.clone().lerp(cotovelo,.72);b.x+=desvio*1.4;b.y+=.074;
     g.add(prismaVm(a,b,.0026,.0026,matContornoVm));
   });
 }
@@ -16563,14 +16563,14 @@ function criaMaoPegadaVm(lado,escala,opcoes){
      pra frente. Nada de dedo fino torto nem polegar solto. */
   const raio=opcoes.raio||.036;
   g.userData.socketPalma=V3(0,0,0); /* socket: centro da palma = pivo da pegada (prancha 4) */
-  dorsoVm(g,lado,V3(lado*(raio*.55),-.002,raio+.032),[.046,.088,.044],
+  dorsoVm(g,lado,V3(lado*(raio*.55),-.002,raio+.036),[.056,.102,.052], /* 0.18 dorso facetado grande do esboco */
     [0,lado*-.18,lado*-.06]);
   g.add(esferaVm(lado*raio*.3,-.062,raio+.03,.042,.046,.04,matPeleVm));
   g.add(esferaVm(lado*raio*.12,-.09,raio+.036,.036,.036,.034,matPeleSombraVm));
   const niveis=opcoes.gatilho?[.06,.024,-.012,-.048]:[.057,.021,-.015,-.051];
   const dedosParaEnrolar=opcoes.gatilho?niveis.slice(1):niveis;
   dedosParaEnrolar.forEach((y,i)=>{
-    const r=.0195-i*.0011;
+    const r=.0235-i*.0012; /* 0.18 dedos grossos */
     g.add(juntaVm(lado*(raio+r*.5),y,raio*.55,r*1.18));
     dedoVm(g,[
       V3(lado*(raio+r*.45),y,raio*.6),
@@ -16927,7 +16927,7 @@ function montaViewmodel3d(chave){
   };
   vm3dArma.bocaVm=pontoPegada(vm3dArma.bocaLocal);
   /* mão proporcional à arma: nunca maior que a empunhadura pede */
-  const escalaMao=Math.min(.54,Math.max(.44,.38+pose.s*.22)); /* 0.17 mao proporcional, sem bolota */
+  const escalaMao=Math.min(.66,Math.max(.52,.4+pose.s*.3)); /* 0.18 mao grande do esboco, proporcional a arma maior */
   const raioMao=(pose.raioPegada||.034)/escalaMao;
   const maoDir=criaMaoPegadaVm(1,escalaMao,{
     gatilho:!!pose.gatilho,raio:raioMao,cabo:!!pose.cabo});

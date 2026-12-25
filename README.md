@@ -2,7 +2,12 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.17** (exibida no menu principal do jogo).
+Versão atual: **0.18** (exibida no menu principal do jogo).
+
+## 0.18
+
+- Braço melhorado igual ao esboço do Matheus (image-9e91fcb6): antebraço poligonal facetado grande em caneta azul com hachura/tons, dorso facetado legível, dedos grossos enrolando o cabo, polegar lateral, punho natural sem faixa branca/bolota; direita de baixo-direita, esquerda de baixo-esquerda, sem cruzar — pistola uma mão, SMG/doze/sniper duas mãos como no esboço, mesmo estilo nas 16.
+- Armas maiores/perto com presença do esboço (pistola grande no quadrante inferior, SMG/doze/sniper corpo grande diagonal, não miniatura longe), proporção entre elas e centro livre mantidos; bala da boca do cano preservada.
 
 ## 0.17
 
