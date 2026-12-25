@@ -1337,7 +1337,8 @@
     max-width:min(460px,calc(100vw - 28px));font-size:clamp(16px,1.8vw,21px)}
   #objetivo{max-width:min(34vw,340px);font-size:clamp(16px,1.8vw,20px)}
   #tempo{max-width:min(36vw,360px);font-size:clamp(16px,1.9vw,21px)}
-  #prompt{bottom:max(178px,25vh);max-width:min(92vw,720px)}
+  #prompt{bottom:max(92px,12.5vh);max-width:min(64vw,660px);
+    padding:6px 14px;font-size:clamp(16px,1.7vw,22px);line-height:1.15}
   #cobertura{bottom:max(148px,21vh)}
   #recado{top:max(118px,16vh);font-size:clamp(28px,4vw,44px)}
   body.escudo-na-mao #mao{width:min(33vw,372px);bottom:-52px}
@@ -9352,17 +9353,6 @@ const texChao=textura(512,512,(ctx,w,h)=>{
       0,Math.PI*2);ctx.fill();
     for(let k=0;k<5;k++)rabisco(ctx,x-24,y-5+k*3,x+24,y-3+k*3,
       'rgba(150,146,132,.35)',1.4);}
-  /* vinco de dobra e sombra suave de papel: da profundidade ao caderno
-     sem criar geometria nem risco de z-fighting */
-  const vinco=ctx.createLinearGradient(w/2-18,0,w/2+18,0);
-  vinco.addColorStop(0,'rgba(90,82,66,0)');
-  vinco.addColorStop(.5,'rgba(90,82,66,.11)');
-  vinco.addColorStop(1,'rgba(90,82,66,0)');
-  ctx.fillStyle=vinco;ctx.fillRect(w/2-18,0,36,h);
-  rabisco(ctx,w/2,0,w/2+2,h,'rgba(80,74,60,.18)',1.2);
-  /* marginacao de caderno na borda do miolo */
-  ctx.strokeStyle='rgba(200,16,30,.14)';ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(54,0);ctx.lineTo(54,h);ctx.stroke();
 },5,11);
 function texFachada(janelas){return textura(512,512,(ctx,w,h)=>{
   ctx.fillStyle='#f2efe4';ctx.fillRect(0,0,w,h);
@@ -15165,7 +15155,7 @@ function atualizaHud(){
     ?' · <span style="opacity:.85">'+
       (a.tipo==='punho'?L('botão soco / atirar soca','punch button / shoot punches')
         :L('botão soco = coronhada','punch button = weapon strike'))+'</span>'
-    :' · <span style="opacity:.85">['+rotuloTecla(teclaDe('melee'))+'] '+
+    :'<br><span style="opacity:.85;white-space:nowrap">['+rotuloTecla(teclaDe('melee'))+'] '+
       (a.tipo==='punho'?L('soco','punch')
         :a.tipo==='katana'?L('corte','slash')
         :a.tipo==='marreta'?L('marretada','slam')
@@ -15173,11 +15163,11 @@ function atualizaHud(){
       (a.tipo==='punho'&&!telaEstreita
         ?L(' · clique alterna E/D',' · click alternates L/R'):'')+
       '</span>';
-  const infoParede='['+rotuloTecla(teclaDe('parede'))+'] '+
+  const infoParede='<span style="white-space:nowrap">['+rotuloTecla(teclaDe('parede'))+'] '+
     L('parede','wall')+' '+(paredeCd>0
       ?paredeCd.toFixed(1).replace('.',',')+'s'
       :infinitoFrenetico&&inf&&inf.cargasParede>0
-      ?L('grátis ×','free ×')+inf.cargasParede:custoParede());
+      ?L('grátis ×','free ×')+inf.cargasParede:custoParede())+'</span>';
   /* a parede (V) fica sempre visível no HUD do desktop, mesmo com o
      tinteiro cheio; as demais ações de tinta só aparecem com pouca tinta */
   const paredeEnsinada=!(typeof tutorialAtivo==='function'&&tutorialAtivo()&&
@@ -15188,14 +15178,14 @@ function atualizaHud(){
     :' · <span style="opacity:.78">'+infoParede+'</span>');
   const acoesTinta=(modoToque||innerWidth<760
     ?(!paredeEnsinada?'':' · '+infoParede)
-    :(paredeEnsinada?tinteiro.atual<40?' · <span style="opacity:.78">['+rotuloTecla(teclaDe('municao'))+'] '+
-        L('munição','ammo')+' '+custoMunicao()+
-        ' · ['+rotuloTecla(teclaDe('traco'))+'] '+L('traço','stroke')+' '+
-        custoTraco()+'</span>':''
-      :' · <span style="opacity:.78">['+rotuloTecla(teclaDe('municao'))+'] '+
-        L('munição','ammo')+' '+custoMunicao()+' · '+infoParede+
-        ' · ['+rotuloTecla(teclaDe('traco'))+'] '+L('traço','stroke')+' '+
-        custoTraco()+'</span>'))+
+    :(paredeEnsinada?tinteiro.atual<40?' · <span style="opacity:.78"><span style="white-space:nowrap">['+rotuloTecla(teclaDe('municao'))+'] '+
+        L('munição','ammo')+' '+custoMunicao()+'</span>'+
+        ' · <span style="white-space:nowrap">['+rotuloTecla(teclaDe('traco'))+'] '+L('traço','stroke')+' '+
+        custoTraco()+'</span></span>':''
+      :' · <span style="opacity:.78"><span style="white-space:nowrap">['+rotuloTecla(teclaDe('municao'))+'] '+
+        L('munição','ammo')+' '+custoMunicao()+'</span> · '+infoParede+
+        ' · <span style="white-space:nowrap">['+rotuloTecla(teclaDe('traco'))+'] '+L('traço','stroke')+' '+
+        custoTraco()+'</span></span>'))+
     dicaMelee;
   const htmlHud=(munBaixa||chamasTravado>0
       ?'<span class="'+(chamasTravado>0?'superaquecido':'vermelho')+'">'+
@@ -15204,7 +15194,7 @@ function atualizaHud(){
     (dashCd>0?' · <span style="opacity:.65">dash '+
       dashCd.toFixed(1).replace('.',',')+'s</span>':'')+
     '<br>'+linhaTinta+(linhaChefao?' · '+linhaChefao:'')+
-    '<br><span style="opacity:.88">'+L('borracha','eraser')+(modoToque||telaEstreita?'':' ['+rotuloTecla(teclaDe('borracha'))+']')+' '+'×'+borrachas+
+    '<br><span style="opacity:.88"><span style="white-space:nowrap">'+L('borracha','eraser')+(modoToque||telaEstreita?'':' ['+rotuloTecla(teclaDe('borracha'))+']')+' ×'+borrachas+'</span>'+
     /* HUD honesto: o atalho de desenho só aparece quando a mecânica
        foi ensinada (página 3), ou se o tutorial foi pulado/concluído */
     (typeof tutorialAtivo==='function'&&tutorialAtivo()&&faseAtual<3?''
@@ -16161,9 +16151,9 @@ function modeloArmaProcedural(tipo,dados){
    Fallback procedural imediato para 'desenhada', 'borracha' ou se os
    dados nao tiverem sido carregados (ex.: harness de testes em Node). */
 const MESHY_POSE_GERAL={
-  pistola:         {s:0.78,x:0.24,y:-0.22,z:-0.8,ry:0.34,rx:.03,rz:-.02,
+  pistola:         {s:0.78,x:0.22,y:-0.175,z:-0.8,ry:0.34,rx:.03,rz:-.02,
     pegada:[0,-.189,-.08],gatilho:[0,-.065,.065],raioPegada:.036},
-  revolver:        {s:0.8,x:0.24,y:-0.22,z:-0.82,ry:0.34,rx:.03,rz:-.02,
+  revolver:        {s:0.8,x:0.22,y:-0.175,z:-0.82,ry:0.34,rx:.03,rz:-.02,
     pegada:[0,-.138,-.042],gatilho:[0,-.065,.01],raioPegada:.035},
   escopeta:        {s:0.84,x:0.21,y:-0.24,z:-0.88,ry:0.36,rx:.03,rz:-.02,
     pegada:[0,-.105,-.244],gatilho:[0,-.065,-.05],raioPegada:.028,
@@ -16556,7 +16546,10 @@ function antebracoVm(g,lado,pulso,apoio,saida){
   /* antebraço curto e fino: termina no cotovelo, de onde o braço
      (ombro→cotovelo, no rig do corpo) continua — nunca um cilindro
      azul gigante terminando solto no meio da tela */
-  const cotovelo=saida||V3(lado*(apoio?.30:.25),apoio?-.62:-.50,.30); /* 0.16: cotovelo fora da tela, braco nao cruza */
+  /* 0.23.1: antebraço mais comprido e apontando para a borda inferior
+     (cotovelo fora do quadro de verdade — na pistola com o cotovelo a
+     .30 o braço parava a ~0,6m da camera e parecia um coto solto) */
+  const cotovelo=saida||V3(lado*(apoio?.34:.29),apoio?-.80:-.68,.52);
   g.userData.antebraco={lado,pulso:pulso.clone(),cotovelo:cotovelo.clone()};
   const dirC=cotovelo.clone().sub(pulso).normalize();
   /* 0.8: antebraco com volume de braco de verdade, afunilando do
@@ -16724,6 +16717,17 @@ function criaMaoPegadaVm(lado,escala,opcoes){
   if(opcoes.cabo)
     antebracoVm(g,lado,V3(lado*.04,-.1,-.01),opcoes.apoio,
       V3(lado*.14,-.25,.08));
+  /* Para mão com gatilho (gatilho=true), o eixo +Z local da mão aponta
+     para a CÂMERA: por isso o antebraço com z=+0.08 crescia atrás da mão
+     e sumia. Para essas mãos o antebraço deve sair em direção a baixo e
+     para TRÁS-ABAIXO no quadro — em coordenadas locais isso é -Z local
+     (frente da arma -> para fora do plano da arma em diagonal para o
+     canto inferior da tela) ou pequeno +Z negativo. Escolhemos vetor
+     local (-lado*.08, -.28, -.14): y negativo (para baixo) e z negativo
+     curto (nao entra no antebraço em direção cega à câmera). */
+  else if(opcoes.gatilho)
+    antebracoVm(g,lado,V3(lado*.035,-.095,raio+.045),opcoes.apoio,
+      V3(lado*.06,-.26,-.11));
   else antebracoVm(g,lado,V3(lado*.035,-.095,raio+.045),opcoes.apoio);
   g.scale.setScalar(escala||1);
   return g;
@@ -16962,6 +16966,17 @@ function limpaVmGrupo(){
   vm3dArma=null;vm3dPunhos=null;vm3dPerna=null;vm3dIndice=null;
   vmChaveMontada=undefined;
 }
+/* Converte um ponto do espaco do viewmodel (vx,vy,vz) em coordenada
+   local da mao (desfazendo posicao, rotacao e escala da mao). */
+function pontoLocalNaMao(mao,x,y,z){
+  const inv=mao.quaternion.clone().invert();
+  return new THREE.Vector3(x,y,z).sub(mao.position).applyQuaternion(inv)
+    .divideScalar(mao.scale.x||1);
+}
+function dirCotoveloLocal(mao,pose,suporte,offX,offY,offZ){
+  const p=mao.position;
+  return pontoLocalNaMao(mao,p.x+offX,p.y+offY,p.z+offZ);
+}
 function orientaMaoVm(mao,suporte,pose,apoio){
   const rot=new THREE.Matrix4().makeRotationFromEuler(suporte.rotation);
   const frente=new THREE.Vector3(0,0,1).transformDirection(rot);
@@ -17096,12 +17111,13 @@ function montaViewmodel3d(chave){
   };
   vm3dArma.bocaVm=pontoPegada(vm3dArma.bocaLocal);
   /* mão proporcional à arma: nunca maior que a empunhadura pede */
-  const escalaMao=Math.min(.66,Math.max(.52,.4+pose.s*.3)); /* 0.18 mao grande do esboco, proporcional a arma maior */
+  const escalaMao=Math.min(.66,Math.max(.52,.4+pose.s*.3));
   const raioMao=(pose.raioPegada||.034)/escalaMao;
   const maoDir=criaMaoPegadaVm(1,escalaMao,{
     gatilho:!!pose.gatilho,raio:raioMao,cabo:!!pose.cabo});
   maoDir.position.copy(pontoPegada(pose.pegada));
   orientaMaoVm(maoDir,suporte,pose);
+
   vmGrupo.add(maoDir);
   if(pose.gatilho){
     /* alvo calculado só no espaço do viewmodel: usar worldToLocal aqui

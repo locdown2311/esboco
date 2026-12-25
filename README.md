@@ -12,14 +12,22 @@ balanceamento novo:
   suave desenhadas em canvas, tintadas pela cor do capítulo e aplicadas
   em `scene.background` (sem geometria nem draw call extra; modo
   `página escura` continua com fundo liso).
-- **Chão de caderno**: vinco de dobra, sombra suave e margem vermelha
-  discreta somados ao `texChao`, reforçando a identidade do papel sem
-  alterar colisão nem criar plano coplanar.
 - **Vignette de folha** somado ao `#papel` (grão existente) para
   enquadrar a cena, sem custo de GPU.
 - **Luz do viewmodel mais volumétrica**: preenchimento azulado, recorte
   mais presente e luz de borda baixa, separando os braços facetados e
   as armas escuras do fundo.
+- **Análise do POV real com HUD** (capturas com interface completa):
+  - Pistola e revólver tinham a mão abaixo da borda inferior da tela
+    (só os dedos apareciam e o braço ficava escondido); pose de ambas
+    subida (`y: -0.22 → -0.175`, `x: 0.24 → 0.22`) e direção do
+    antebraço para mãos com gatilho ajustada para o espaço local certo
+    — agora a palma, os dedos e o punho aparecem inteiros.
+  - Prompt `[E]` movido de `bottom: 25vh` (cobria o cano e a mão) para
+    `bottom: 12.5vh` com fonte e largura menores.
+  - HUD inferior com `white-space:nowrap` em cada ação (`[V] parede`,
+    `[N] munição`, `[Z] traço`, `[B] coronhada`) para não quebrar nomes
+    no meio de uma linha.
 
 ## 0.23
 
