@@ -7468,6 +7468,17 @@ three/build/three.module.js:
 */
 
 </script>
+<script>
+/* 0.22.1: restaura chaves corrompidas a partir do backup ANTES do script
+   principal (antes rodava so no fim do body, quando inicializaHoras() e a
+   migracao ja tinham gravado valores vazios por cima da chave corrompida). */
+(function(){try{
+  var CH=['esboco-progresso','esboco-campanha','esboco-conquistas','esboco-config','esboco-horas','esboco-stats','esboco-telemetria','esboco-ngplus','esboco-infinito','esboco-infinito-stats','esboco-folhas-arrancadas','esboco-speedrun','esboco-boss-rush','esboco-desafio-chefe','esboco-arena','esboco-galeria','esboco-formas','esboco-frases','esboco-treino','esboco-pb','esboco-recorde','esboco-cem','esboco-flipbook-melhor','esboco-ja-jogou','esboco-ricochete-visto','esboco-migracao'];
+  CH.forEach(function(k){try{var v=localStorage.getItem(k);
+    if(v)JSON.parse(v);}catch(e){try{var b=localStorage.getItem(k+'-backup09');
+      if(b){JSON.parse(b);localStorage.setItem(k,b);}}catch(e2){}}});
+}catch(e){}})();
+</script>
 <script src="assets/meshy-dados.js"></script>
 <script>
 'use strict';
@@ -7477,7 +7488,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.22';
+const VERSAO_JOGO='0.22.1';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -14823,6 +14834,26 @@ function confirmaDesenho(){
   const s=statsDoDesenho(pontosDesenho,formaDesenhoForcada);
   if(!s){$('stats-desenho').textContent='desenha maior, isso aí não vira arma.';
     return false;}
+  /* 0.22.1: confere a regra da folha extra ANTES de cobrar tinta — nunca
+     cobra por uma forma que seria apagada no frame seguinte */
+  if(extraAtual){
+    if(extraAtual.indice===1&&['escudo','coracao','armadilha'].indexOf(s.forma)<0){
+      $('stats-desenho').textContent=L(
+        'hospital sem arma: desenha escudo, coração ou armadilha (ou usa punho e borracha).',
+        'no-weapon hospital: draw a shield, heart or trap (or use fists and eraser).');
+      recado(L('no hospital só vale tinta/defesa: escudo, coração ou armadilha.',
+        'in the hospital only ink/defense: shield, heart or trap.'),true);
+      somPega();return false;
+    }
+    if(extraAtual.indice===2&&s.forma!=='escudo'){
+      $('stats-desenho').textContent=L(
+        'no fliperama é só corpo a corpo: o escudo desenhado ajuda, armas não.',
+        'the arcade is melee only: a drawn shield helps, weapons do not.');
+      recado(L('no fliperama é só melee: arma desenhada não entra.',
+        'arcade is melee only: drawn weapons stay out.'),true);
+      somPega();return false;
+    }
+  }
   const custo=custoDesenho(s,tintaVermelha);
   if(tinteiro.atual<custo){
     $('stats-desenho').textContent='falta tinta: esse desenho custa '+custo+
@@ -15068,14 +15099,22 @@ function atualizaHud(){
       ?L('grátis ×','free ×')+inf.cargasParede:custoParede());
   /* a parede (V) fica sempre visível no HUD do desktop, mesmo com o
      tinteiro cheio; as demais ações de tinta só aparecem com pouca tinta */
-  const dicaParedeFixa=(modoToque||telaEstreita||tinteiro.atual<40?''
+  const paredeEnsinada=!(typeof tutorialAtivo==='function'&&tutorialAtivo()&&
+    faseAtual<=2&&!feitosInicio.parede);
+  /* [V] parede sempre visivel no desktop depois de ensinada, UMA unica vez
+     (antes aparecia duplicado: dicaParedeFixa + dentro de acoesTinta) */
+  const dicaParedeFixa=(!paredeEnsinada||modoToque||telaEstreita?''
     :' · <span style="opacity:.78">'+infoParede+'</span>');
-  const paredeEnsinada=!(typeof tutorialAtivo==='function'&&tutorialAtivo()&&faseAtual<2);
-  const acoesTinta=(modoToque||innerWidth<760||!paredeEnsinada?''
-    :' · <span style="opacity:.78">['+rotuloTecla(teclaDe('municao'))+'] '+
-      L('munição','ammo')+' '+custoMunicao()+' · '+infoParede+
-      ' · ['+rotuloTecla(teclaDe('traco'))+'] '+L('traço','stroke')+' '+
-      custoTraco()+'</span>')+
+  const acoesTinta=(modoToque||innerWidth<760
+    ?(!paredeEnsinada?'':' · '+infoParede)
+    :(paredeEnsinada?tinteiro.atual<40?' · <span style="opacity:.78">['+rotuloTecla(teclaDe('municao'))+'] '+
+        L('munição','ammo')+' '+custoMunicao()+
+        ' · ['+rotuloTecla(teclaDe('traco'))+'] '+L('traço','stroke')+' '+
+        custoTraco()+'</span>':''
+      :' · <span style="opacity:.78">['+rotuloTecla(teclaDe('municao'))+'] '+
+        L('munição','ammo')+' '+custoMunicao()+' · '+infoParede+
+        ' · ['+rotuloTecla(teclaDe('traco'))+'] '+L('traço','stroke')+' '+
+        custoTraco()+'</span>'))+
     dicaMelee;
   const htmlHud=(munBaixa||chamasTravado>0
       ?'<span class="'+(chamasTravado>0?'superaquecido':'vermelho')+'">'+
@@ -16901,9 +16940,13 @@ function montaViewmodel3d(chave){
   {
     arma.updateMatrixWorld(true);
     const invArma=new THREE.Matrix4().copy(arma.matrixWorld).invert();
+    /* minigun: a boca e a boca dos canos giratorios (mesh 'canos'), nao a
+       ponta da carcaca, que passa alguns cm alem */
+    const soCanos=chave==='minigun';
     let maxZ=-Infinity;
     arma.traverse(m=>{
       if(!m.isMesh||!m.geometry)return;
+      if(soCanos&&m.name!=='canos')return;
       if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
       const bb=m.geometry.boundingBox;if(!bb)return;
       const rel=new THREE.Matrix4().multiplyMatrices(invArma,m.matrixWorld);
@@ -16914,29 +16957,45 @@ function montaViewmodel3d(chave){
           if(v.z>maxZ)maxZ=v.z;
         }
     });
-    /* 0.19: centro real da boca = média dos vértices perto da ponta
-       (a linha do cano de verdade, não y=0 — era isso que fazia o
-       flash amarelo nascer no meio de algumas armas) */
-    let sx=0,sy=0,sn=0;
-    if(Number.isFinite(maxZ))arma.traverse(m=>{
-      if(!m.isMesh||!m.geometry||!m.geometry.attributes.position)return;
-      const pos=m.geometry.attributes.position;
-      const rel=new THREE.Matrix4().multiplyMatrices(invArma,m.matrixWorld);
-      const passo=Math.max(1,Math.floor(pos.count/400));
-      for(let i=0;i<pos.count;i+=passo){
-        const v=new THREE.Vector3().fromBufferAttribute(pos,i)
-          .applyMatrix4(rel);
-        if(v.z>maxZ-.09){sx+=v.x;sy+=v.y;sn++;}
-      }});
-    const yBoca=sn?sy/sn:(chave==='besta'?.042:chave==='grampos'?-.08:
-      chave==='tinta'?-.02:0);
-    const xBoca=sn?sx/sn:0;
+    /* centro real da boca: mediana do Y na fatia da ponta (ignora mira
+       alta/guarda acima da linha do cano) e media dos vertices proximos
+       a essa mediana; besta usa direto a calha do virote (y=.042) */
+    let xBoca=0,yBoca=0;
+    if(chave==='besta'){
+      yBoca=.042;
+    }else{
+      const ys=[],pts=[];
+      if(Number.isFinite(maxZ))arma.traverse(m=>{
+        if(!m.isMesh||!m.geometry||!m.geometry.attributes.position)return;
+        if(soCanos&&m.name!=='canos')return;
+        const pos=m.geometry.attributes.position;
+        const rel=new THREE.Matrix4().multiplyMatrices(invArma,m.matrixWorld);
+        const passo=Math.max(1,Math.floor(pos.count/900));
+        for(let i=0;i<pos.count;i+=passo){
+          const v=new THREE.Vector3().fromBufferAttribute(pos,i)
+            .applyMatrix4(rel);
+          if(v.z>maxZ-.06){ys.push(v.y);pts.push(v);}
+        }});
+      if(ys.length){
+        ys.sort((a,b)=>a-b);
+        const med=ys[Math.floor(ys.length/2)];
+        let sx=0,sy=0,sn=0;
+        for(const v of pts)if(Math.abs(v.y-med)<.055){sx+=v.x;sy+=v.y;sn++;}
+        if(sn){xBoca=sx/sn;yBoca=sy/sn;}
+        else yBoca=med;
+      }else{
+        yBoca=chave==='grampos'?-.06:chave==='tinta'?-.02:0;
+      }
+      /* para grampos/tinta, ancora perto da saida conhecida */
+      if(chave==='grampos'&&yBoca>0.04)yBoca=-.06;
+    }
     vm3dArma.bocaLocal=[xBoca,yBoca,Number.isFinite(maxZ)?maxZ:.3];
   }
-  /* mãos nos pontos de pegada reais do modelo */
+  /* mãos nos pontos de pegada reais do modelo (respeita escala vetorial
+     de arma.scale, como o scale.x=pose.s*1.55 da katana) */
   const pontoPegada=(local)=>{
-    const p=new THREE.Vector3(local[0],local[1],local[2])
-      .multiplyScalar(pose.s);
+    const p=new THREE.Vector3(local[0]*arma.scale.x,
+      local[1]*arma.scale.y,local[2]*arma.scale.z);
     p.applyEuler(suporte.rotation);
     return p.add(suporte.position);
   };
@@ -17089,7 +17148,8 @@ function desenhaViewmodel3d(anim){
     }
   }
   const segurando=(typeof fontesTiroSegurado!=='undefined'&&
-    fontesTiroSegurado.size>0);
+    fontesTiroSegurado.size>0&&(config.segurarTiro||
+      ['submetralhadora','chamas','minigun'].includes(tipo)));
   if(!(vm.t<1&&vm.acao==='recarregar')&&vm3dArma&&
      vm3dArma.suporte.userData.maoEsq&&
      vm3dArma.suporte.userData.maoEsqBase&&tipo!=='besta')
@@ -17121,8 +17181,10 @@ function desenhaViewmodel3d(anim){
   const dPitch=jogador.pitch-vmPitchAnt;
   vmYawAnt=jogador.yaw;vmPitchAnt=jogador.pitch;
   const kSway=Math.min(1,dtVmSaque*9);
-  vmSwayLagX+=(clamp(dYaw*1.4,-.05,.05)-vmSwayLagX)*kSway;
-  vmSwayLagY+=(clamp(-dPitch*1.1,-.04,.04)-vmSwayLagY)*kSway;
+  const alvoSwayX=config.reduzirMovimento?0:clamp(dYaw*1.4,-.05,.05);
+  const alvoSwayY=config.reduzirMovimento?0:clamp(-dPitch*1.1,-.04,.04);
+  vmSwayLagX+=(alvoSwayX-vmSwayLagX)*kSway;
+  vmSwayLagY+=(alvoSwayY-vmSwayLagY)*kSway;
   const velJog=(jogador.vel?Math.hypot(jogador.vel.x,jogador.vel.z):0);
   vmBobT+=dtVmSaque*(2.2+velJog*1.9);
   const bobAmp=config.reduzirMovimento?0:clamp(velJog/6,0,1)*.012;
@@ -17308,8 +17370,8 @@ function desenhaViewmodel3d(anim){
     vm3dArma.modelo.userData.canos.rotation.z+=giro*dtVmSaque*54;
     const matQ=vm3dArma.modelo.userData.matCanos;
     if(matQ&&matQ.emissive){
-      const calor=(typeof superaquecimento!=='undefined'
-        ?superaquecimento:0);
+      const calor=(typeof calorMinigun!=='undefined'
+        ?calorMinigun:0);
       matQ.emissive.setRGB(calor*.55,calor*.14,calor*.02);
     }
   }
@@ -21158,15 +21220,33 @@ function criaPegavel(tipo,municao,pos,dados){
   const g=new THREE.Group();g.add(modelo);
   g.position.set(px,superficieY,pz);scene.add(g);
   if(encostado){
-    /* encostado de verdade: fundo no chão, ponta apoiada no trilho
-       da mesa — o eixo do modelo (+Z) liga os dois pontos */
+    /* encostado de verdade: fundo do modelo (minZ local) no ponto 'de' no
+       chao e eixo +Z apontando para 'para' (trilho). Antes colocava o
+       ponto medio (de..para) na origem local (0,0,0), que num modelo cuja
+       origem fica perto do cabo deixava o fundo flutuando no ar. */
     const de=new THREE.Vector3(...encostado.de);
     const para=new THREE.Vector3(...encostado.para);
     const dir=para.clone().sub(de);
-    modelo.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),
-      dir.clone().normalize());
-    modelo.position.copy(de.clone().add(para).multiplyScalar(.5)
-      .sub(g.position));
+    const q=new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0,0,1),dir.clone().normalize());
+    modelo.rotation.set(0,0,0);modelo.quaternion.copy(q);
+    const gPos0=g.position.clone();
+    modelo.quaternion.identity();
+    modelo.updateMatrixWorld(true);
+    const caixaM=new THREE.Box3().setFromObject(modelo);
+    modelo.quaternion.copy(q);
+    if(caixaM){
+      const pBaseLocal=new THREE.Vector3(
+        (caixaM.min.x+caixaM.max.x)/2-gPos0.x,
+        (caixaM.min.y+caixaM.max.y)/2-gPos0.y,
+        caixaM.min.z-gPos0.z);
+      /* P_base em coords de g antes de q; g_pos_mundo = de - q*P_base */
+      const rotado=pBaseLocal.clone().applyQuaternion(q);
+      modelo.position.set(de.x-gPos0.x-rotado.x,
+        de.y-gPos0.y-rotado.y,de.z-gPos0.z-rotado.z);
+    }else{
+      modelo.position.copy(de.clone().sub(g.position));
+    }
   }
   g.updateWorldMatrix(true,true);
   const caixaLim=new THREE.Box3().setFromObject(modelo);
@@ -21192,7 +21272,8 @@ function criaPegavel(tipo,municao,pos,dados){
       .sort((a,b)=>b-a);
     let topo=amostras[1];
     if(topo>superficieY){
-      modelo.position.y+=topo-superficieY;
+      /* modelo.position.y ja deixa a base em y=0 dentro de g; mover g e
+         suficiente (antes somava o delta nos dois e dobrava o desloc) */
       superficieY=topo;g.position.y=topo;
     }
   }
@@ -21933,6 +22014,7 @@ function arremessaArma(){
     registraEventoHoras('arremesso',1);atualizaHud();return;
   }
   const g=modeloArma(a.tipo,a.tipo==='desenhada'?dadosDesenhoAtual():null);
+  g.scale.setScalar(FATOR_TAMANHO_ARMA[a.tipo]||1);
   g.position.copy(posicaoArremesso());scene.add(g);
   const arremesso={tipo:a.tipo,municao:a.municao,grupo:g,
     desenho:a.tipo==='desenhada'?dadosDesenhoAtual():null,
@@ -24420,8 +24502,8 @@ function resolveContatoGolpe(){
 }
 function atualizaGolpeJogador(dt){
   golpePendente.contatoT=Math.max(0,golpePendente.contatoT-dt*5.5);
-  if(meleeJogador.comboT>0){meleeJogador.comboT-=dt;
-    if(meleeJogador.comboT<=0)meleeJogador.combo=0;}
+  /* comboT ja e decrementado uma unica vez no loop principal (laco) —
+     antes era contado aqui tambem e expirava em metade do tempo */
   if(!golpePendente.ativo)return false;
   golpePendente.t+=dt;
   if(!golpePendente.resolvido&&golpePendente.t>=golpePendente.contatoEm)
@@ -24936,18 +25018,39 @@ function acaoJogador(){
   if(typeof telemetria!=='undefined'){telemetria.tiros++;
     teleSoma(telemetria.armas,a.tipo);salvaTelemetria();}
   registraTiroEstande();
+  /* 0.22.1: assistencia de mira (acessibilidade) volta a ser aplicada de
+     verdade — escopeta e tinta continuam de fora por ja serem abertas */
   const dir=direcaoOlhar();
-  /* 0.15: origem na boca real do cano do viewmodel (antes era um
-     ponto fixo a .4m do jogador — a bala parecia vir de trás da arma) */
-  const origem=origemBocaCanoJogador(dir);
-  /* a bala nasce na boca do cano e CONVERGE pro centro
-     da cruz (alvo a 30m na direcao do olhar) — sem desvio lateral
-     escondido nem tiro paralelo abaixo da mira. Mirar/parado fecha a
-     dispersao; andar abre um fio. */
-  const alvoCruz=jogador.pos.clone().addScaledVector(dir,30);
+  const usaAssist=!(a.tipo==='escopeta'||a.tipo==='tinta'||a.tipo==='chamas');
+  const dirAssist=usaAssist?direcaoAssistida(dir):dir;
+  /* 0.15: origem na boca real do cano do viewmodel (com guarda contra
+     paredes proximas) */
+  const origem=origemBocaCanoJogador(dirAssist);
+  /* converge pro ponto REAL sob a mira (inimigo sob a cruz/assistencia
+     ou parede mais proxima no raio do olhar), nao num ponto cego a 30m —
+     antes, mirando num inimigo a 8m, a bala passava abaixo/acima do peito
+     dele para ir buscar um ponto a 30m atras */
+  const olhoT=(typeof camera!=='undefined'&&camera.position&&
+    camera.position.distanceTo(jogador.pos)<1.6)?camera.position.clone():jogador.pos.clone();
+  let tAlvo=30;
+  let paredeD=null;
+  const impCru=segmentoColisor(olhoT,olhoT.clone().addScaledVector(dirAssist,60));
+  if(impCru)paredeD=impCru.t*60;
+  for(const ini of inimigos){
+    if(!ini.vivo||ini.surgindo<.5)continue;
+    const c=centroInimigo(ini,1.2).sub(olhoT);
+    const t=c.dot(dirAssist);
+    if(t<1.2||t>60)continue;
+    const dPerp=olhoT.clone().addScaledVector(dirAssist,t).distanceTo(centroInimigo(ini,1.2));
+    if(dPerp<.62&&(!paredeD||t<paredeD)){tAlvo=t;paredeD=t;break;}
+  }
+  if(paredeD&&tAlvo===30&&paredeD<30)tAlvo=Math.max(1.2,paredeD);
+  const alvoCruz=olhoT.clone().addScaledVector(dirAssist,tAlvo);
   const dirMira=alvoCruz.clone().sub(origem).normalize();
   const velJogTiro=jogador.vel?Math.hypot(jogador.vel.x,jogador.vel.z):0;
-  const fatorDispersao=(fontesTiroSegurado.size?.55:1)*
+  const segurandoAuto=(fontesTiroSegurado.size>0)&&(config.segurarTiro||
+    ['submetralhadora','chamas','minigun'].includes(a.tipo));
+  const fatorDispersao=(segurandoAuto?.55:1)*
     (velJogTiro<.4?.6:velJogTiro<3?1:1.35);
   if(a.tipo==='submetralhadora'){
     somSMG();recuo=.48;tempoSemSMG=0;
@@ -24958,12 +25061,15 @@ function acaoJogador(){
     d.x+=rand(-dispersao,dispersao);d.y+=rand(-dispersao,dispersao)*.75;
     d.z+=rand(-dispersao,dispersao);
     dispara(origem,d.normalize(),54,true,{dano:.55,fonte:'submetralhadora',danoMembro:.55});
-    jogador.pitch=clamp(jogador.pitch+.0035+rajadaSMG*.00035,-1.35,1.35);
-    jogador.yaw+=rand(-.004,.004)*Math.min(1,rajadaSMG/8);
+    {const dp=.0035+rajadaSMG*.00035,dy=rand(-.004,.004)*Math.min(1,rajadaSMG/8);
+      jogador.pitch=clamp(jogador.pitch+dp,-1.35,1.35);jogador.yaw+=dy;
+      acumulaRecuoMira(dp,dy);}
   }else if(a.tipo==='tinta'){ruido(.16,700,.3);
     for(let i=0;i<5;i++){
       const d=dirMira.clone();
-      d.x+=rand(-.09,.09);d.y+=rand(-.06,.06);d.z+=rand(-.09,.09);
+      d.x+=rand(-.09,.09)*fatorDispersao;
+      d.y+=rand(-.06,.06)*fatorDispersao;
+      d.z+=rand(-.09,.09)*fatorDispersao;
       dispara(origem.clone(),d.normalize(),26,true,{dano:1,fonte:'tinta',danoMembro:.9});}
     a.municao=Math.max(0,a.municao-2);
   }else if(a.tipo==='minigun'){
@@ -24977,12 +25083,14 @@ function acaoJogador(){
     d.x+=rand(-dispersao,dispersao);d.y+=rand(-dispersao,dispersao)*.75;
     d.z+=rand(-dispersao,dispersao);
     dispara(origem,d.normalize(),58,true,{dano:.62,fonte:'minigun',danoMembro:.6});
-    jogador.pitch=clamp(jogador.pitch+.0022,-1.35,1.35);
+    {const dp=.0022;jogador.pitch=clamp(jogador.pitch+dp,-1.35,1.35);
+      acumulaRecuoMira(dp,0);}
   }else if(a.tipo==='franco'){
     /* sniper: tiro lento e pesado, atravessa a fila inteira,
        rastro longo e ferrolho trabalhando depois do disparo */
     ruido(.24,480,.6,'lowpass');ruido(.07,3000,.32);
     recuo=1.45;jogador.pitch=clamp(jogador.pitch+.02,-1.35,1.35);
+    acumulaRecuoMira(.02,0);
     dispara(origem,dirMira,88,true,{dano:2.6,perfura:4,fonte:'franco',
       danoMembro:2.6,rastroLongo:true});
     setTimeout(()=>{if(estado==='jogando'){
@@ -25001,10 +25109,12 @@ function acaoJogador(){
       ruido(.05,2400,.22);ruido(.07,900,.12,'bandpass');}},990);
   }else if(a.tipo==='revolver'){somRevolver();recuo=.85;
     jogador.pitch=clamp(jogador.pitch+.012,-1.35,1.35);
+    acumulaRecuoMira(.012,0);
     dispara(origem,dirMira,62,true,{dano:1.15,fonte:'revolver',
       danoMembro:1.1,ricochete:1,ricocheteAlvo:1});
   }else if(a.tipo==='grampos'){somGrampo();recuo=.68;
     jogador.pitch=clamp(jogador.pitch+.009,-1.35,1.35);
+    acumulaRecuoMira(.009,0);
     dispara(origem,dirMira,40,true,{dano:1.6,fonte:'grampos',
       danoMembro:1.3,forma:'grampo',grampoFixa:true});
   }else if(a.tipo==='desenhada'&&desenhoStats){const s=desenhoStats;ruido(.2,900,.45);
@@ -25012,8 +25122,10 @@ function acaoJogador(){
       s.velocidade*run.velDesenho,true,{dano:s.dano,perfura:s.perfura,fonte:'desenhada',danoMembro:s.dano});
     else for(let i=0;i<s.projeteis;i++){
       const desvio=(i/(s.projeteis-1)-.5)*.16;
-      dispara(origem.clone(),direcaoOlhar(jogador.yaw+desvio,
-        jogador.pitch+(Math.random()-.5)*.05),s.velocidade*run.velDesenho,true,
+      const dm=dirMira.clone(),cs=Math.cos(desvio),sn2=Math.sin(desvio);
+      const nx=dm.x*cs+dm.z*sn2,nz=-dm.x*sn2+dm.z*cs;
+      dm.x=nx;dm.z=nz;dm.y+=(Math.random()-.5)*.03;
+      dispara(origem.clone(),dm.normalize(),s.velocidade*run.velDesenho,true,
         {dano:s.dano,perfura:s.perfura,fonte:'desenhada',danoMembro:s.dano});}
   }else if(a.tipo==='escopeta'){somEscopeta();
     const curta=equipadoHoras('variante')==='escopeta-curta';
@@ -25030,6 +25142,9 @@ function acaoJogador(){
     f.style.left=((ultimaBocaTela.x*.5+.5)*innerWidth)+'px';
     f.style.top=((-ultimaBocaTela.y*.5+.5)*innerHeight)+'px';
     f.style.right='auto';f.style.bottom='auto';
+  }else{
+    f.style.left='auto';f.style.top='auto';
+    f.style.right='';f.style.bottom='';
   }
   f.style.transform=
     `translate(-50%,-50%) rotate(${rand(-30,30)}deg) scale(${rand(.8,1.25)*(.55+feel.flash*.55)})`;
@@ -25044,6 +25159,11 @@ function acaoJogador(){
    clique não pode virar soco nem arremesso sem querer. O toque já
    repetia; aqui entram mouse e gatilho do controle, pela mesma fonte. */
 const fontesTiroSegurado=new Set();
+let recuoMiraPitch=0,recuoMiraYaw=0;
+function acumulaRecuoMira(dp,dy){
+  recuoMiraPitch=clamp(recuoMiraPitch+dp,-.24,.24);
+  recuoMiraYaw=clamp(recuoMiraYaw+dy,-.12,.12);
+}
 let timerTiroSegurado=0;
 const CADENCIA_SEGURANDO={pistola:.24,escopeta:.55,besta:1.1,tinta:.4,submetralhadora:.085,chamas:.06,minigun:.075,franco:1.05,revolver:.38,grampos:.7};
 function armaRepeteSegurando(){
@@ -25080,8 +25200,37 @@ function atualizaTiroSegurado(dt){
    A bala nasce exatamente onde a ponta da arma está na tela (com
    recuo/sway/bob do frame) e converge pro centro da cruz. */
 let ultimaBocaTela=null;
+/* garante que a origem da bala nunca passe alem de uma parede entre o
+   corpo/olho do jogador e a boca do cano projetada na tela: se houver
+   colisor no caminho (quina, parapeito, parede lateral), recua o ponto
+   ate antes do impacto; como ultimo recurso usa o proprio corpo */
+function pontoTiroLivre(inicio,destino){
+  const corpo=new THREE.Vector3(jogador.pos.x,inicio.y,jogador.pos.z);
+  for(const base of [inicio,corpo]){
+    const alvo=base===inicio?destino:new THREE.Vector3(destino.x,destino.y,destino.z);
+    const imp=segmentoColisor(base,alvo);
+    if(imp){
+      const len=base.distanceTo(alvo)||1;
+      const frac=clamp(imp.t-.08/len,0,1);
+      destino=base.clone().lerp(alvo,frac);
+    }
+  }
+  /* valida final do corpo ate a origem: se ainda cruzar colisor solido,
+     fica dentro do espaco pessoal do jogador (que e livre por fisica) */
+  const impFinal=segmentoColisor(corpo,destino);
+  if(impFinal){
+    const len=corpo.distanceTo(destino)||1;
+    const frac=clamp(impFinal.t-.12/len,0,1);
+    destino=corpo.clone().lerp(destino,frac);
+    if(segmentoColisor(corpo,destino))return corpo;
+  }
+  return destino;
+}
 function origemBocaCanoJogador(dir){
   const tipo=jogador.arma.tipo;
+  const olho=(typeof camera!=='undefined'&&camera.position&&
+    camera.position.distanceTo(jogador.pos)<1.6)?camera.position.clone():
+    jogador.pos.clone();
   if(vm3dArma&&vm3dArma.bocaVm&&vm3dChave===tipo){
     vmGrupo.updateMatrixWorld(true);
     vmCamera.aspect=innerWidth/Math.max(1,innerHeight);
@@ -25089,18 +25238,20 @@ function origemBocaCanoJogador(dir){
     const pVm=vm3dArma.bocaVm.clone().applyMatrix4(vmGrupo.matrixWorld);
     const ndc=pVm.clone().project(vmCamera);
     if(Number.isFinite(ndc.x)&&Number.isFinite(ndc.y)&&
-       Math.abs(ndc.x)<1.2&&Math.abs(ndc.y)<1.2){
+       Math.abs(ndc.x)<1.05&&Math.abs(ndc.y)<1.05){
       ultimaBocaTela={x:ndc.x,y:ndc.y};
       camera.updateMatrixWorld(true);
       const raio=new THREE.Vector3(ndc.x,ndc.y,.5).unproject(camera)
         .sub(camera.position).normalize();
-      return camera.position.clone().addScaledVector(raio,.55);
+      /* profundidade visual real do cano na tela (~0,85m a frente do olho,
+         nao um ponto fixo a .55m perto do rosto) */
+      return pontoTiroLivre(olho,olho.clone().addScaledVector(raio,.85));
     }
   }
   ultimaBocaTela=null;
-  const origem=jogador.pos.clone().addScaledVector(dir,.4);
-  origem.y-=.08;
-  return origem;
+  const destino=jogador.pos.clone().addScaledVector(dir,.4);
+  destino.y-=.08;
+  return pontoTiroLivre(olho,destino);
 }
 function bocaDoCano(ini){
   const yaw=ini.grupo.rotation.y;
@@ -27214,6 +27365,7 @@ function dpsEstande(){
 }
 function atualizaEstande(dt){
   if(!modoEstande||!defAtual||defAtual.nome!=='estande de tiro')return;
+  if(estado!=='jogando')return; /* pausa congela desafios/rack/respawns */
   /* recursos infinitos só aqui dentro, e só se o painel ligar */
   if(estande.recursos){
     tinteiro.atual=capacidadeTinteiro();borrachas=3;
@@ -27259,8 +27411,8 @@ function atualizaEstande(dt){
       Math.abs(p.grupo.position.x-slotX)<.5&&
       Math.abs(p.grupo.position.z-7.55)<.6);
     if(presente){delete estande.rackTimers[tipo];return;}
-    if(!estande.rackTimers[tipo])estande.rackTimers[tipo]=performance.now();
-    if(performance.now()-estande.rackTimers[tipo]>1200){
+    estande.rackTimers[tipo]=(estande.rackTimers[tipo]||0)+dt;
+    if(estande.rackTimers[tipo]>1.2){
       delete estande.rackTimers[tipo];
       criaPegavel(tipo,60,new THREE.Vector3(slotX,1.12,7.55));
     }});
@@ -28758,8 +28910,10 @@ function atualizaInimigos(dtg,dt){
          segundos reais — teto de 1,5s de mundo e piso de tempo
          real na contagem (jogador parado não congela a reação).
          Ao levantar, decisão e tiro voltam levemente mais cedo. */
-      if(ini.atordoado>1.5&&!ini.mini)ini.atordoado=1.5;
-      ini.atordoado-=Math.max(dtg,dt*.5);ini.tiroExtra=0;ini.miraTempo=0;
+      /* 0.22.1: sem teto rigido de 1,5s que cortava stuns planejados de
+         2,1-2,2s (tanque, palavras, granadas) no 1o frame; o piso de
+         tempo real abaixo ja evita inimigo inerte para sempre parado */
+      ini.atordoado-=Math.max(dtg,dt*.6);ini.tiroExtra=0;ini.miraTempo=0;
       if(ini.melee&&ini.melee.estado!=='pronto')
         cancelaMeleeInimigo(ini,0);
       ini.vel.multiplyScalar(Math.max(0,1-dtg*4));
@@ -32879,7 +33033,16 @@ function laco(agora){
   if(Math.abs(fovAlvo-fovAtual)>.02){
     fovAtual+=(fovAlvo-fovAtual)*Math.min(1,dt*10);
     camera.fov=fovAtual;camera.updateProjectionMatrix();}
-  recuo=Math.max(0,recuo-dt*(jogador.arma.tipo==='franco'||jogador.arma.tipo==='escopeta'?4.5:jogador.arma.tipo==='submetralhadora'||jogador.arma.tipo==='minigun'?11:8)); /* 0.14: recuperacao por arma */
+  {const taxaRec=(jogador.arma.tipo==='franco'||jogador.arma.tipo==='escopeta'?4.5:jogador.arma.tipo==='submetralhadora'||jogador.arma.tipo==='minigun'?11:8);
+    recuo=Math.max(0,recuo-dt*taxaRec); /* 0.14: recuperacao por arma */
+    /* 0.22.1: retorno elastico real do recuo de mira tambem (antes so o
+       viewmodel voltava e pitch/yaw ficavam subidos para sempre) */
+    if(Math.abs(recuoMiraPitch)>.00002||Math.abs(recuoMiraYaw)>.00002){
+      const k=1-Math.exp(-dt*taxaRec*.65);
+      const dp=recuoMiraPitch*k,dy=recuoMiraYaw*k;
+      recuoMiraPitch-=dp;recuoMiraYaw-=dy;
+      jogador.pitch=clamp(jogador.pitch-dp,-1.35,1.35);jogador.yaw-=dy;
+    }}
   swayX*=Math.pow(.001,dt);swayY*=Math.pow(.001,dt);
   /* curva da acao atual do viewmodel */
   vm.t=Math.min(1,vm.t+dt/Math.max(vm.dur,.05));
@@ -35467,13 +35630,15 @@ function atualizaRegrasExtra(dtg){
   const formaAtual=jogador.arma.tipo==='desenhada'&&desenhoStats
     ?desenhoStats.forma:null;
   if(extraAtual.indice===1){
-    /* 0.21: sem refill por frame — tinta gasta fica gasta (o custo
-       da parede/desenho não volta do nada pra 100/100). O hospital
-       começa de tinteiro cheio e o piso de segurança evita softlock.
-       Desenho de qualquer forma fica na mão: é tinta, não arma
-       comum — antes a shuriken/arma desenhada sumia ao virar
-       realidade porque esta regra apagava no frame seguinte. */
-    if(jogador.arma.tipo!=='punho'&&jogador.arma.tipo!=='desenhada'){
+    /* 0.22.1: hospital volta a ser 'tinta infinita, sem arma' (como diz
+       a regra e a nota da folha — o refill era regra da fase, nao bug),
+       e nenhum desenho valido e apagado no frame seguinte: formas de
+       arma a distancia ja sao recusadas ANTES de gastar tinta em
+       confirmaDesenho(). */
+    tinteiro.atual=capacidadeTinteiro();
+    if(jogador.arma.tipo!=='punho'&&
+       !(jogador.arma.tipo==='desenhada'&&
+         ['escudo','coracao','armadilha'].includes(formaAtual))){
       jogador.arma={tipo:'punho',municao:0};
       recado(L('hospital: sem arma — só tinta, borracha e punho.',
         'hospital: no weapon — ink, eraser and fists only.'),true,'perigo');
@@ -35482,8 +35647,7 @@ function atualizaRegrasExtra(dtg){
   }else if(extraAtual.indice===2){
     borrachas=0;
     if(jogador.arma.tipo!=='punho'&&
-       !['escudo','espada','bumerangue','estrela','armadilha','coracao']
-         .includes(formaAtual)){
+       !(jogador.arma.tipo==='desenhada'&&formaAtual==='escudo')){
       jogador.arma={tipo:'punho',municao:0};
       recado(L('fliperama: só melee.', 'arcade: melee only.'),
         true,'perigo');
@@ -35496,7 +35660,10 @@ function atualizaRegrasExtra(dtg){
         'night print shop: draw your weapon (I).'),true,'perigo');
       atualizaHud();
     }
-    /* 0.21: sem regen rápida de tinta — custo fica gasto */
+    /* 0.22.1: grafica noturna e 'desenho obrigatorio' — a arma desenhada
+       quebra e voce desenha a proxima; sem a regen rapida da fase o
+       jogador ficava preso no piso de tinta esperando pingar tinta */
+    tinteiro.atual=Math.min(capacidadeTinteiro(),tinteiro.atual+dtg*6);
   }else if(extraAtual.indice===5){
     /* arena mutável: blocos trocam de lugar com telegrafo */
     extraAtual.arenaT+=dtg;
@@ -37621,15 +37788,18 @@ document.body.appendChild(virada);
 function viraPagina(){virada.classList.remove('vira');void virada.offsetWidth;virada.classList.add('vira');}
 /* save à prova de falha: cópia de segurança das chaves principais;
    se a principal corromper, restaura da cópia no próximo boot */
-var CHAVES=['esboco-progresso','esboco-campanha','esboco-conquistas','esboco-config','esboco-horas','esboco-stats','esboco-telemetria','esboco-ngplus','esboco-infinito','esboco-infinito-stats','esboco-folhas-arrancadas','esboco-speedrun','esboco-boss-rush','esboco-desafio-chefe','esboco-arena','esboco-galeria','esboco-formas','esboco-frases','esboco-treino','esboco-pb','esboco-recorde','esboco-cem','esboco-flipbook-melhor','esboco-ja-jogou','esboco-ricochete-visto']; /* 0.20: backup cobre todas as chaves de progresso reais (incl. flipbook/ja-jogou/ricochete) */
+var CHAVES=['esboco-progresso','esboco-campanha','esboco-conquistas','esboco-config','esboco-horas','esboco-stats','esboco-telemetria','esboco-ngplus','esboco-infinito','esboco-infinito-stats','esboco-folhas-arrancadas','esboco-speedrun','esboco-boss-rush','esboco-desafio-chefe','esboco-arena','esboco-galeria','esboco-formas','esboco-frases','esboco-treino','esboco-pb','esboco-recorde','esboco-cem','esboco-flipbook-melhor','esboco-ja-jogou','esboco-ricochete-visto','esboco-migracao']; /* 0.20: backup cobre todas as chaves de progresso reais (incl. flipbook/ja-jogou/ricochete) */
+function chavesBackup09(){var extra=[];try{for(var i=0;i<localStorage.length;i++){
+  var k=localStorage.key(i);if(k&&k.indexOf('esboco-dia-')===0&&k.indexOf('-backup09')<0)extra.push(k);}}catch(e){}
+  return CHAVES.concat(extra);}
 /* 0.20 lapidação save: fechar/trocar de aba grava o backup na hora */
 addEventListener('pagehide',function(){try{backupSave();}catch(e){}});
-function backupSave(){CHAVES.forEach(function(k){try{var v=localStorage.getItem(k);
+function backupSave(){chavesBackup09().forEach(function(k){try{var v=localStorage.getItem(k);
   if(v){JSON.parse(v);localStorage.setItem(k+'-backup09',v);}}catch(e){}});}
 function restauraSeCorrompido(){CHAVES.forEach(function(k){try{var v=localStorage.getItem(k);
   if(v)JSON.parse(v);}catch(e){try{var b=localStorage.getItem(k+'-backup09');
     if(b){JSON.parse(b);localStorage.setItem(k,b);}}catch(e2){}}});}
-restauraSeCorrompido();backupSave();
+backupSave(); /* restore ja rodou antes do script principal */
 setInterval(backupSave,15000);
 document.addEventListener('visibilitychange',function(){if(document.hidden)backupSave();});
 /* medição honesta de FPS (quadro real do navegador) */
