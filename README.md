@@ -2,7 +2,12 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.13** (exibida no menu principal do jogo).
+Versão atual: **0.14** (exibida no menu principal do jogo).
+
+## 0.14
+
+- Pegada igual à prancha de referência aprovada pelo Matheus: socket no centro da palma como pivô, arma menor/mais longe e alinhada com a mira (ry reduzido, sem desvio lateral), palma em contato, dedos firmes legíveis sem bolota, polegar envolvendo, indicador no gatilho, eixo antebraço-cano reto.
+- Eficácia: bala nasce na boca do cano e converge pro centro da cruz; mirar/parado fecha a dispersão e andar abre; recuo recupera no ritmo de cada arma voltando ao mesmo ponto; saque/troca mais rápidos; recarga sem cobrir a mira. Sem mecânica nova, sem remover elemento.
 
 ## 0.13
 
