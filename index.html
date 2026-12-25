@@ -7477,7 +7477,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.12';
+const VERSAO_JOGO='0.13';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -16426,23 +16426,23 @@ function antebracoVm(g,lado,pulso,apoio,saida){
   /* antebraço curto e fino: termina no cotovelo, de onde o braço
      (ombro→cotovelo, no rig do corpo) continua — nunca um cilindro
      azul gigante terminando solto no meio da tela */
-  const cotovelo=saida||V3(lado*(apoio?.3:.28),-.42,.34);
+  const cotovelo=saida||V3(lado*(apoio?.24:.21),-.37,.30);
   g.userData.antebraco={lado,pulso:pulso.clone(),cotovelo:cotovelo.clone()};
   const dirC=cotovelo.clone().sub(pulso).normalize();
   /* 0.8: antebraco com volume de braco de verdade, afunilando do
      cotovelo pro pulso, manga larga conectada — sem tubo fino */
   g.add(prismaVm(pulso.clone().addScaledVector(dirC,-.04),
-    pulso.clone().addScaledVector(dirC,.035),.036,.043));
+    pulso.clone().addScaledVector(dirC,.035),.044,.052));
   const fimPunho=pulso.clone().lerp(cotovelo,.16);
   g.add(prismaVm(pulso.clone().addScaledVector(dirC,.02),fimPunho,
-    .046,.052,matUnhaVm));
-  anelVm(g,fimPunho,dirC,.052,.006,matPunhoVm);
+    .055,.062,matUnhaVm));
+  anelVm(g,fimPunho,dirC,.062,.007,matPunhoVm);
   const meioBraco=fimPunho.clone().lerp(cotovelo,.52);
-  g.add(prismaVm(fimPunho,meioBraco,.05,.058,matMangaVm));
-  g.add(prismaVm(meioBraco,cotovelo,.058,.052,matMangaVm));
-  anelVm(g,meioBraco,dirC,.057,.0036,matContornoVm);
+  g.add(prismaVm(fimPunho,meioBraco,.06,.07,matMangaVm));
+  g.add(prismaVm(meioBraco,cotovelo,.07,.062,matMangaVm));
+  anelVm(g,meioBraco,dirC,.069,.004,matContornoVm);
   const meio2=fimPunho.clone().lerp(cotovelo,.78);
-  anelVm(g,meio2,dirC,.054,.0032,matContornoVm);
+  anelVm(g,meio2,dirC,.065,.0036,matContornoVm);
   /* hachura discreta de caneta ao longo da manga */
   [-.02,.02].forEach(desvio=>{
     const a=fimPunho.clone().lerp(cotovelo,.3);a.x+=desvio;a.y+=.052;
@@ -16549,53 +16549,46 @@ function criaPunhoVm(lado){
 function criaMaoPegadaVm(lado,escala,opcoes){
   opcoes=opcoes||{};
   const g=new THREE.Group();
-  /* Pegada em proporção natural (correção da bolota): a palma fica
-     ATRÁS do cabo (+Z local), o dorso na lateral, três dedos finos
-     enrolam a frente e o polegar deita na lateral oposta apontando
-     pra frente — nada de esfera gigante embaixo da arma. */
+  /* 0.13 pegada anatomica: palma com volume ATRAS do cabo (+Z),
+     dorso/nos legiveis, dedos grossos de 3 falanges enrolando o cabo
+     inteiro com pontas do outro lado, polegar na lateral apontando
+     pra frente. Nada de dedo fino torto nem polegar solto. */
   const raio=opcoes.raio||.036;
-  const dorsoX=lado*(raio+.018);
-  dorsoVm(g,lado,V3(dorsoX,-.004,.032),[.044,.09,.06],
-    [0,0,lado*-.08]);
-  /* calcanhar da palma encostado no backstrap, abaixo do dorso */
-  g.add(esferaVm(lado*raio*.42,-.06,.04,.034,.04,.034,matPeleVm));
-  g.add(esferaVm(lado*raio*.2,-.082,.046,.03,.032,.03,matPeleSombraVm));
-  const niveis=opcoes.gatilho?[.058,.022,-.014,-.05]:
-    [.055,.02,-.015,-.05];
+  dorsoVm(g,lado,V3(lado*(raio*.55),-.002,raio+.035),[.052,.098,.05],
+    [0,lado*-.18,lado*-.06]);
+  g.add(esferaVm(lado*raio*.3,-.062,raio+.03,.042,.046,.04,matPeleVm));
+  g.add(esferaVm(lado*raio*.12,-.09,raio+.036,.036,.036,.034,matPeleSombraVm));
+  const niveis=opcoes.gatilho?[.06,.024,-.012,-.048]:[.057,.021,-.015,-.051];
   const dedosParaEnrolar=opcoes.gatilho?niveis.slice(1):niveis;
   dedosParaEnrolar.forEach((y,i)=>{
-    const r=.018-i*.001;
-    g.add(juntaVm(dorsoX,y,-.002,r*1.05));
-    /* 0.8: dedo enrola POR FORA do cabo com folga do raio do dedo:
-       frente e laterais fora da superficie, ponta fecha do outro
-       lado sem atravessar a empunhadura em nenhum frame */
+    const r=.0215-i*.0012;
+    g.add(juntaVm(lado*(raio+r*.5),y,raio*.55,r*1.18));
     dedoVm(g,[
-      V3(dorsoX,y,-.004),
-      V3(lado*(raio+r*.55),y-.001,-raio-r*.62),
-      V3(-lado*(raio+r*.55),y,-raio-r*.66),
-      V3(-lado*(raio+r*.7),y+.005,-raio*.3)],r,
-      {normalUnha:V3(-lado*.55,.35,-.75)});
+      V3(lado*(raio+r*.45),y,raio*.6),
+      V3(lado*(raio+r*.75),y-.002,-raio*.25),
+      V3(lado*(raio*.45),y,-(raio+r*.72)),
+      V3(-lado*(raio*.5),y+.001,-(raio+r*.68)),
+      V3(-lado*(raio+r*.72),y+.006,-raio*.15),
+      V3(-lado*(raio+r*.55),y+.01,raio*.55)],r,
+      {normalUnha:V3(-lado*.5,.4,-.7)});
   });
-  /* polegar deitado na lateral oposta, ponta pra frente/cima,
-     sem enrolar na frente nem virar dedo extra embaixo */
+  /* polegar na lateral do dorso, deitado apontando pra frente */
   dedoVm(g,[
-    V3(-lado*raio*.3,-.055,.042),
-    V3(-lado*(raio+.02),-.008,.014),
-    V3(-lado*(raio+.018),.045,-.016)],.0175,
-    {normalUnha:V3(-lado*.8,.45,-.35)});
+    V3(lado*(raio*.7),-.06,raio+.02),
+    V3(lado*(raio+.026),-.012,raio*.35),
+    V3(lado*(raio+.03),.04,-raio*.75)],.0205,
+    {normalUnha:V3(lado*.75,.5,-.3)});
   if(opcoes.cabo)
-    /* cabo: pulso atrás da pegada e cotovelo pra baixo/fora,
-       antebraço grosso conectado à manga sem cruzar o outro */
-    antebracoVm(g,lado,V3(lado*.045,-.1,-.01),opcoes.apoio,
-      V3(lado*.19,-.34,-.24));
-  else antebracoVm(g,lado,V3(lado*.04,-.09,.062),opcoes.apoio);
+    antebracoVm(g,lado,V3(lado*.04,-.1,-.01),opcoes.apoio,
+      V3(lado*.17,-.33,-.22));
+  else antebracoVm(g,lado,V3(lado*.035,-.095,raio+.045),opcoes.apoio);
   g.scale.setScalar(escala||1);
   return g;
 }
 /* indicador separado até o gatilho real do modelo. O alvo já vem em
    coordenadas locais da mão, calculado a partir do ponto do modelo. */
 function adicionaIndiceGatilhoVm(mao,lado,alvoLocal){
-  const base=V3(lado*.066,.062,-.004);
+  const base=V3(lado*.058,.064,.018);
   const indice=new THREE.Group();
   indice.position.copy(base);
   /* alcance máximo travado: indicador curto e articulado dentro do
@@ -16606,9 +16599,9 @@ function adicionaIndiceGatilhoVm(mao,lado,alvoLocal){
   if(alvo.length()>alcanceMax)alvo.setLength(alcanceMax);
   const meio=alvo.clone().multiplyScalar(.44).add(V3(lado*.014,.016,-.01));
   const meio2=alvo.clone().multiplyScalar(.76).add(V3(0,.006,-.003));
-  dedoVm(indice,[V3(0,0,0),meio,meio2,alvo],.0155,
+  dedoVm(indice,[V3(0,0,0),meio,meio2,alvo],.0185,
     {normalUnha:V3(lado*.25,1,-.2)});
-  mao.add(juntaVm(base.x,base.y,base.z,.017));
+  mao.add(juntaVm(base.x,base.y,base.z,.021));
   mao.add(indice);
   mao.userData.indice=indice;
   return indice;
@@ -16619,7 +16612,7 @@ function criaMaoApoioHorizontalVm(escala){
   const g=new THREE.Group();
   dorsoVm(g,-1,V3(.004,-.066,.011),[.05,.026,.058]);
   [-.044,-.015,.015,.044].forEach((z,i)=>{
-    const r=.0145-i*.0006;
+    const r=.0175-i*.0008;
     dedoVm(g,[
       V3(.062,-.052,z),
       V3(.05,-.108,z),
@@ -16642,7 +16635,7 @@ function criaMaoAlcaVm(escala){
   const g=new THREE.Group();
   dorsoVm(g,-1,V3(.002,.038,.006),[.05,.025,.06]);
   [-.046,-.016,.016,.046].forEach((z,i)=>{
-    const r=.0145-i*.0006;
+    const r=.0175-i*.0008;
     dedoVm(g,[
       V3(.06,.03,z),
       V3(.07,-.024,z),
