@@ -28,6 +28,18 @@ balanceamento novo:
   - HUD inferior com `white-space:nowrap` em cada ação (`[V] parede`,
     `[N] munição`, `[Z] traço`, `[B] coronhada`) para não quebrar nomes
     no meio de uma linha.
+- **Rodada 2 do POV real (16 armas + telas)**:
+  - Armas de cabo (`katana`, `marreta`, `taco`): o antebraço direito
+    saía deitado para cima/trás porque na mão de cabo o `+Z` local é
+    cima — o `saida` do `antebracoVm` passou a usar `Z` negativo
+    (`V3(lado*.16,-.28,-.46)`), e o braço agora desce em diagonal pelo
+    canto inferior direito em vez de parecer um bloco caído.
+  - HUD inferior reescrito: cada ação é um `inline-block` que cabe
+    inteiro na linha ou desce inteiro, sem `·` órfão no fim da linha;
+    largura do HUD de 460px → 520px para os pares caberem juntos.
+  - Cartão de tutorial/conquista (`#anotacao`) desceu para
+    `top:max(124px,15.5vh)` — antes encostava no canto inferior do
+    cartão de objetivo em 1280×800.
 
 ## 0.23
 

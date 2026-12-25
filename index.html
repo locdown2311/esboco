@@ -1334,7 +1334,7 @@
 
   /* ===== polimento final: HUD legível sem tapar mão/cena ===== */
   #hud{bottom:max(14px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
-    max-width:min(460px,calc(100vw - 28px));font-size:clamp(16px,1.8vw,21px)}
+    max-width:min(520px,calc(100vw - 28px));font-size:clamp(16px,1.8vw,21px)}
   #objetivo{max-width:min(34vw,340px);font-size:clamp(16px,1.8vw,20px)}
   #tempo{max-width:min(36vw,360px);font-size:clamp(16px,1.9vw,21px)}
   #prompt{bottom:max(92px,12.5vh);max-width:min(64vw,660px);
@@ -1507,9 +1507,9 @@
   /* ===== 0.8: papelzinho do topo (tutorial/conquista) =====
      Baixo de altura, comprido de largura, no topo central: nunca
      sobre frase, prompt ou HUD. Prompt sozinho e legivel embaixo. */
-  #anotacao{bottom:auto!important;top:max(96px,13vh);left:50%;
+  #anotacao{bottom:auto!important;top:max(124px,15.5vh);left:50%;
     transform:translateX(-50%) rotate(-.6deg);
-    width:min(62vw,620px);max-width:min(62vw,620px); /* 0.21: não cobre objetivo/tempo */
+    width:min(62vw,620px);max-width:min(62vw,620px); /* 0.23.1: abaixo do cartão de objetivo */
     padding:5px 18px 6px;font-size:clamp(16px,1.9vw,21px);
     line-height:1.18;border-left:8px solid var(--caneta);
     box-shadow:3px 3px 0 rgba(34,34,34,.35);z-index:12}
@@ -15151,42 +15151,47 @@ function atualizaHud(){
     '">'+L('tinteiro','inkwell')+' '+medidor+' '+
     Math.floor(tinteiro.atual)+'/'+cap+variacao+'</span>';
   const telaEstreita=innerWidth<760;
-  const dicaMelee=modoToque||telaEstreita
-    ?' · <span style="opacity:.85">'+
-      (a.tipo==='punho'?L('botão soco / atirar soca','punch button / shoot punches')
-        :L('botão soco = coronhada','punch button = weapon strike'))+'</span>'
-    :'<br><span style="opacity:.85;white-space:nowrap">['+rotuloTecla(teclaDe('melee'))+'] '+
+  const paredeEnsinada=!(typeof tutorialAtivo==='function'&&tutorialAtivo()&&
+    faseAtual<=2&&!feitosInicio.parede);
+  /* 0.23.1: ações do HUD como blocos indivisíveis — cada item cabe
+     inteiro na linha ou desce inteiro para a próxima, sem "·" órfão
+     no fim da linha nem palavra quebrada no meio. */
+  const acaoHud=(txt,op)=>'<span style="display:inline-block;white-space:nowrap;'+
+    'margin-right:.6em'+(op?';opacity:'+op:'')+'">'+txt+'</span>';
+  const infoParede='['+rotuloTecla(teclaDe('parede'))+'] '+
+    L('parede','wall')+' '+(paredeCd>0
+      ?paredeCd.toFixed(1).replace('.',',')+'s'
+      :infinitoFrenetico&&inf&&inf.cargasParede>0
+      ?L('grátis ×','free ×')+inf.cargasParede:custoParede());
+  const itensHud=[];
+  itensHud.push(acaoHud(L('borracha','eraser')+
+    (modoToque||telaEstreita?'':' ['+rotuloTecla(teclaDe('borracha'))+']')+
+    ' ×'+borrachas));
+  /* HUD honesto: o atalho de desenho só aparece depois do tutorial (pág. 3) */
+  if(!(typeof tutorialAtivo==='function'&&tutorialAtivo()&&faseAtual<3))
+    itensHud.push(acaoHud(L('desenhar','draw')+
+      (modoToque||telaEstreita?'':' ['+rotuloTecla(teclaDe('desenhar'))+']')+
+      (recargaDesenho>0?' '+Math.ceil(recargaDesenho)+'s':'')));
+  if(modoToque||telaEstreita){
+    if(paredeEnsinada)itensHud.push(acaoHud(infoParede,.78));
+  }else if(paredeEnsinada){
+    itensHud.push(acaoHud('['+rotuloTecla(teclaDe('municao'))+'] '+
+      L('munição','ammo')+' '+custoMunicao(),.78));
+    itensHud.push(acaoHud(infoParede,.78));
+    itensHud.push(acaoHud('['+rotuloTecla(teclaDe('traco'))+'] '+
+      L('traço','stroke')+' '+custoTraco(),.78));
+  }
+  itensHud.push(acaoHud(modoToque||telaEstreita
+    ?(a.tipo==='punho'?L('botão soco / atirar soca','punch button / shoot punches')
+      :L('botão soco = coronhada','punch button = weapon strike'))
+    :'['+rotuloTecla(teclaDe('melee'))+'] '+
       (a.tipo==='punho'?L('soco','punch')
         :a.tipo==='katana'?L('corte','slash')
         :a.tipo==='marreta'?L('marretada','slam')
         :a.tipo==='taco'?L('tacada','cue strike'):L('coronhada','strike'))+
       (a.tipo==='punho'&&!telaEstreita
-        ?L(' · clique alterna E/D',' · click alternates L/R'):'')+
-      '</span>';
-  const infoParede='<span style="white-space:nowrap">['+rotuloTecla(teclaDe('parede'))+'] '+
-    L('parede','wall')+' '+(paredeCd>0
-      ?paredeCd.toFixed(1).replace('.',',')+'s'
-      :infinitoFrenetico&&inf&&inf.cargasParede>0
-      ?L('grátis ×','free ×')+inf.cargasParede:custoParede())+'</span>';
-  /* a parede (V) fica sempre visível no HUD do desktop, mesmo com o
-     tinteiro cheio; as demais ações de tinta só aparecem com pouca tinta */
-  const paredeEnsinada=!(typeof tutorialAtivo==='function'&&tutorialAtivo()&&
-    faseAtual<=2&&!feitosInicio.parede);
-  /* [V] parede sempre visivel no desktop depois de ensinada, UMA unica vez
-     (antes aparecia duplicado: dicaParedeFixa + dentro de acoesTinta) */
-  const dicaParedeFixa=(!paredeEnsinada||modoToque||telaEstreita?''
-    :' · <span style="opacity:.78">'+infoParede+'</span>');
-  const acoesTinta=(modoToque||innerWidth<760
-    ?(!paredeEnsinada?'':' · '+infoParede)
-    :(paredeEnsinada?tinteiro.atual<40?' · <span style="opacity:.78"><span style="white-space:nowrap">['+rotuloTecla(teclaDe('municao'))+'] '+
-        L('munição','ammo')+' '+custoMunicao()+'</span>'+
-        ' · <span style="white-space:nowrap">['+rotuloTecla(teclaDe('traco'))+'] '+L('traço','stroke')+' '+
-        custoTraco()+'</span></span>':''
-      :' · <span style="opacity:.78"><span style="white-space:nowrap">['+rotuloTecla(teclaDe('municao'))+'] '+
-        L('munição','ammo')+' '+custoMunicao()+'</span> · '+infoParede+
-        ' · <span style="white-space:nowrap">['+rotuloTecla(teclaDe('traco'))+'] '+L('traço','stroke')+' '+
-        custoTraco()+'</span></span>'))+
-    dicaMelee;
+        ?L(' · clique alterna E/D',' · click alternates L/R'):''),.85));
+  const acoesTinta=itensHud.join('');
   const htmlHud=(munBaixa||chamasTravado>0
       ?'<span class="'+(chamasTravado>0?'superaquecido':'vermelho')+'">'+
         escapaHtml(nome)+mun+'</span>'
@@ -15194,14 +15199,7 @@ function atualizaHud(){
     (dashCd>0?' · <span style="opacity:.65">dash '+
       dashCd.toFixed(1).replace('.',',')+'s</span>':'')+
     '<br>'+linhaTinta+(linhaChefao?' · '+linhaChefao:'')+
-    '<br><span style="opacity:.88"><span style="white-space:nowrap">'+L('borracha','eraser')+(modoToque||telaEstreita?'':' ['+rotuloTecla(teclaDe('borracha'))+']')+' ×'+borrachas+'</span>'+
-    /* HUD honesto: o atalho de desenho só aparece quando a mecânica
-       foi ensinada (página 3), ou se o tutorial foi pulado/concluído */
-    (typeof tutorialAtivo==='function'&&tutorialAtivo()&&faseAtual<3?''
-      :' · '+L('desenhar','draw')+(modoToque||telaEstreita?'':' ['+rotuloTecla(teclaDe('desenhar'))+']')+
-        (recargaDesenho>0?' '+Math.ceil(recargaDesenho)+'s':''))+
-    dicaParedeFixa+
-    acoesTinta+'</span>'+
+    '<br><span style="opacity:.88">'+acoesTinta+'</span>'+
     (combo>=2&&comboTimer>0?'<br><span class="marca">combo ×'+combo+
       (infinitoFrenetico&&inf?' · '+L('estilo','style')+' '+
         notaEstiloInfinito()+' '+Math.round(inf.estilo):'')+
@@ -16715,8 +16713,12 @@ function criaMaoPegadaVm(lado,escala,opcoes){
     V3(lado*(raio+.03),.04,-raio*.75)],.0185,
     {normalUnha:V3(lado*.75,.5,-.3)});
   if(opcoes.cabo)
+    /* 0.23.1: na mão de cabo o +Z local é CIMA e o +Y local é a frente;
+       o saída antigo (z=+.08) deitava o antebraço para cima/trás. Com
+       Z negativo o braço desce de verdade e sai pelo canto inferior
+       direito, como na pistola. */
     antebracoVm(g,lado,V3(lado*.04,-.1,-.01),opcoes.apoio,
-      V3(lado*.14,-.25,.08));
+      V3(lado*.16,-.28,-.46));
   /* Para mão com gatilho (gatilho=true), o eixo +Z local da mão aponta
      para a CÂMERA: por isso o antebraço com z=+0.08 crescia atrás da mão
      e sumia. Para essas mãos o antebraço deve sair em direção a baixo e
