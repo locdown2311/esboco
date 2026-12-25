@@ -40,6 +40,11 @@ balanceamento novo:
   - Cartão de tutorial/conquista (`#anotacao`) desceu para
     `top:max(124px,15.5vh)` — antes encostava no canto inferior do
     cartão de objetivo em 1280×800.
+- **Rodada 3 (legibilidade de objetivo)**:
+  - Marcador de objetivo (losango amarelo) era um ponto de ~10px que
+    sumia no papel claro a 8–10m: raio base `0.085 → 0.11`, contorno
+    grafite com `BackSide` (outline clássico) e escala máxima de longe
+    `1 → 1.25`. Continua discreto e some de perto como antes.
 
 ## 0.23
 

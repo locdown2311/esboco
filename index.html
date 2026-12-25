@@ -18716,9 +18716,15 @@ function cartaoLetra(texto,x,y,z,vermelho,baseY){
 function marcadorObjetivo(x,y,z){
   /* losango pequeno e discreto; encolhe/some de perto pra nunca virar
      um triângulo gigante na cara do jogador */
-  const m=new THREE.Mesh(new THREE.OctahedronGeometry(.085,0),
+  const m=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),
     new THREE.MeshBasicMaterial({color:COR.marca}));
-  m.scale.y=1.5;m.position.set(x,y,z);grupoCenario.add(m);
+  m.scale.y=1.5;m.position.set(x,y,z);
+  /* 0.23.1: contorno grafite (técnica clássica de face de trás ampliada)
+     para o losango amarelo não sumir no papel claro a 8–10m de distância */
+  const contorno=new THREE.Mesh(new THREE.OctahedronGeometry(.11*1.28,0),
+    new THREE.MeshBasicMaterial({color:0x23211d,side:THREE.BackSide}));
+  m.add(contorno);
+  grupoCenario.add(m);
   objetosObjetivo.push({mesh:m,baseY:y,fase:rand(0,6),marcador:true});
   return m;
 }
@@ -20102,7 +20108,7 @@ function atualizaObjetivos(dtg,dt){
       const distM=Math.hypot(o.mesh.position.x-jogador.pos.x,
         o.mesh.position.z-jogador.pos.z);
       o.mesh.visible=distM>1.7;
-      const esc=clamp(distM/7,.4,1);
+      const esc=clamp(distM/7,.4,1.25);
       o.mesh.scale.set(esc,esc*1.5,esc);
       o.mesh.position.y=o.baseY+Math.sin(tempoFase*2.4+o.fase)*.06*fm;
       o.mesh.rotation.y+=dt*2.4;
