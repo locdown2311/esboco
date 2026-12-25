@@ -2,7 +2,24 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.23** (exibida no menu principal do jogo).
+Versão atual: **0.23.1** (exibida no menu principal do jogo).
+
+## 0.23.1
+
+Lapidação **somente visual** sobre a 0.23 — sem mecânica, colisor ou
+balanceamento novo:
+- **Céu de folha de caderno**: nuvens em traço solto de lápis e hachura
+  suave desenhadas em canvas, tintadas pela cor do capítulo e aplicadas
+  em `scene.background` (sem geometria nem draw call extra; modo
+  `página escura` continua com fundo liso).
+- **Chão de caderno**: vinco de dobra, sombra suave e margem vermelha
+  discreta somados ao `texChao`, reforçando a identidade do papel sem
+  alterar colisão nem criar plano coplanar.
+- **Vignette de folha** somado ao `#papel` (grão existente) para
+  enquadrar a cena, sem custo de GPU.
+- **Luz do viewmodel mais volumétrica**: preenchimento azulado, recorte
+  mais presente e luz de borda baixa, separando os braços facetados e
+  as armas escuras do fundo.
 
 ## 0.23
 

@@ -16,7 +16,10 @@
   #jogo{position:fixed;inset:0;display:block}
   /* grão de papel por cima de tudo */
   #papel{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:.5;mix-blend-mode:multiply;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.42 0 0 0 0 0.36 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")}
+    background-image:
+      radial-gradient(ellipse 88% 84% at 50% 48%,
+        rgba(255,255,255,0) 56%, rgba(96,88,70,.22) 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.42 0 0 0 0 0.36 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")}
   #mira{position:fixed;left:50%;top:50%;width:32px;height:32px;transform:translate(-50%,-50%);
     z-index:6;pointer-events:none;opacity:.92;transition:opacity .12s}
   #mira .mira-traco{stroke:#1c1a16;stroke-width:1.7;stroke-linecap:round;fill:none}
@@ -7504,7 +7507,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.23';
+const VERSAO_JOGO='0.23.1';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -8461,7 +8464,7 @@ function aplicaTemaCapituloInfinito(onda){
     return;
   }
   const fundo=new THREE.Color(cap.fundo);
-  scene.background.copy(fundo);scene.fog.color.copy(fundo);
+  aplicaCeuPagina(fundo.getHex(),false);scene.fog.color.copy(fundo);
   scene.fog.near=16;scene.fog.far=64;
   if(typeof sol!=='undefined'){
     sol.color.set(cap.sol);sol.intensity=cap.intensidade;
@@ -9275,6 +9278,54 @@ function textura(w,h,desenha,repX,repY){
   t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()||4);
   TEXTURAS_CRIADAS.push(t);return t;
 }
+/* 0.23.1: céu de folha de caderno — nuvens e hachura de lápis desenhadas
+   sobre a cor do capítulo, sem geometria, colisor ou custo de draw call.
+   A neblina continua com a cor original para o horizonte não descolar. */
+let ceuTexturaAtual=null,ceuChaveAtual='';
+function texturaCeuPapel(corHex){
+  const chave='#'+corHex.toString(16).padStart(6,'0');
+  if(ceuTexturaAtual&&ceuChaveAtual===chave)return ceuTexturaAtual;
+  const c=document.createElement('canvas');c.width=512;c.height=512;
+  const ctx=c.getContext('2d');
+  const base=new THREE.Color(corHex);
+  ctx.fillStyle='#'+base.getHexString();ctx.fillRect(0,0,512,512);
+  /* hachura de lápis bem leve no alto, como sombra de folha virada */
+  ctx.save();ctx.globalAlpha=.045;
+  for(let y=0;y<512;y+=16){
+    rabisco(ctx,0,y,512,y+rand(-3,3),'#5b5548',.9);
+  }
+  ctx.restore();
+  /* nuvens em traço solto, duas camadas (contorno + interior hachurado) */
+  for(let n=0;n<7;n++){
+    const cx=rand(20,492),cy=rand(40,300),larg=rand(48,110),alt=rand(14,30);
+    ctx.save();ctx.translate(cx,cy);
+    for(let k=0;k<3;k++){
+      const x0=-larg/2+k*larg/3,y0=rand(-alt/2,alt/2);
+      ctx.strokeStyle='rgba(70,66,56,'+rand(.10,.20).toFixed(2)+')';
+      ctx.lineWidth=rand(1.2,2.2);ctx.lineCap='round';
+      ctx.beginPath();
+      ctx.moveTo(x0,y0);
+      ctx.quadraticCurveTo(x0+larg/6,y0-alt*.9,x0+larg/3,y0);
+      ctx.stroke();
+    }
+    rabisco(ctx,-larg/2,alt*.35,larg/2,alt*.28,'rgba(70,66,56,.16)',1.6);
+    for(let k=0;k<4;k++)
+      rabisco(ctx,-larg/2+rand(0,10),alt*.1+k*5,larg/2-rand(0,10),alt*.1+k*5,
+        'rgba(90,84,70,.09)',1.1);
+    ctx.restore();
+  }
+  /* alguns pontinhos de pó de grafite */
+  for(let i=0;i<260;i++){ctx.fillStyle='rgba(90,85,70,'+rand(.03,.09).toFixed(2)+')';
+    ctx.fillRect(rand(0,512),rand(0,512),2,2);}
+  const t=new THREE.CanvasTexture(c);
+  t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;
+  t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy()||4);
+  TEXTURAS_CRIADAS.push(t);ceuTexturaAtual=t;ceuChaveAtual=chave;
+  return t;
+}
+function aplicaCeuPagina(corHex,escuro){
+  scene.background=escuro?new THREE.Color(corHex):texturaCeuPapel(corHex);
+}
 function rabisco(ctx,x1,y1,x2,y2,cor,larg){
   ctx.strokeStyle=cor;ctx.lineWidth=larg||2;ctx.lineCap='round';ctx.beginPath();
   const mx=(x1+x2)/2+rand(-3,3),my=(y1+y2)/2+rand(-3,3);
@@ -9301,6 +9352,17 @@ const texChao=textura(512,512,(ctx,w,h)=>{
       0,Math.PI*2);ctx.fill();
     for(let k=0;k<5;k++)rabisco(ctx,x-24,y-5+k*3,x+24,y-3+k*3,
       'rgba(150,146,132,.35)',1.4);}
+  /* vinco de dobra e sombra suave de papel: da profundidade ao caderno
+     sem criar geometria nem risco de z-fighting */
+  const vinco=ctx.createLinearGradient(w/2-18,0,w/2+18,0);
+  vinco.addColorStop(0,'rgba(90,82,66,0)');
+  vinco.addColorStop(.5,'rgba(90,82,66,.11)');
+  vinco.addColorStop(1,'rgba(90,82,66,0)');
+  ctx.fillStyle=vinco;ctx.fillRect(w/2-18,0,36,h);
+  rabisco(ctx,w/2,0,w/2+2,h,'rgba(80,74,60,.18)',1.2);
+  /* marginacao de caderno na borda do miolo */
+  ctx.strokeStyle='rgba(200,16,30,.14)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(54,0);ctx.lineTo(54,h);ctx.stroke();
 },5,11);
 function texFachada(janelas){return textura(512,512,(ctx,w,h)=>{
   ctx.fillStyle='#f2efe4';ctx.fillRect(0,0,w,h);
@@ -16333,13 +16395,17 @@ const VM3D_POSE={
 Object.keys(MESHY_POSE_GERAL).forEach(k=>{VM3D_POSE[k]=MESHY_POSE_GERAL[k];});
 const vmCena=new THREE.Scene();
 const vmCamera=new THREE.PerspectiveCamera(50,1,.04,10);
-vmCena.add(new THREE.HemisphereLight(0xfffaf0,0xcabfa4,1.02));
-const vmSol=new THREE.DirectionalLight(0xffffff,1.22);
+vmCena.add(new THREE.HemisphereLight(0xfffaf0,0xb9c9e8,1.08));
+const vmSol=new THREE.DirectionalLight(0xfff6e6,1.34);
 vmSol.position.set(2.5,4,3);vmCena.add(vmSol);
-const vmPreenche=new THREE.DirectionalLight(0xdfe9ff,.62);
+const vmPreenche=new THREE.DirectionalLight(0xd2e4ff,.78);
 vmPreenche.position.set(-3,1.5,2);vmCena.add(vmPreenche);
-const vmRecorte=new THREE.DirectionalLight(0x9fc0ff,.38);
+const vmRecorte=new THREE.DirectionalLight(0x9ec2ff,.62);
 vmRecorte.position.set(2.5,2,-3);vmCena.add(vmRecorte);
+/* luz de recorte baixa: separa o dorso facetado da mao/arma do fundo
+   sem estourar o brilho nem sujar a paleta de caneta azul */
+const vmBorda=new THREE.DirectionalLight(0xffefc4,.32);
+vmBorda.position.set(-1.5,-2.5,-2);vmCena.add(vmBorda);
 const vmGrupo=new THREE.Group();vmCena.add(vmGrupo);
 /* pele de papel desenhada: clara e facetada, sem virar bola bege */
 const matPeleVm=new THREE.MeshLambertMaterial({color:0x2e63c8,flatShading:true}); /* mão azul de caneta, padrão do jogador */
@@ -28702,7 +28768,7 @@ function reinicia(novaFase,defCustom){
   /* clima de luz por capítulo: mesma identidade, temperatura própria */
   const climas=[0xf4f1e8,0xeef2f8,0xf1efe9,0xeef4f2,0xf3ead9,0xf6ecec];
   const fundo=new THREE.Color(climas[def.capitulo]||0xf4f1e8);
-  scene.background.copy(fundo);scene.fog.color.copy(fundo);
+  aplicaCeuPagina(fundo.getHex(),false);scene.fog.color.copy(fundo);
   sol.intensity=[1.15,1.05,1.0,1.22,1.12,1.1][def.capitulo]||1.15;
   /* temperatura e profundidade proprias de cada cenario */
   const luzPagina={'a folha infinita':[0xffffff,1.24,20,72],
@@ -28724,7 +28790,7 @@ function reinicia(novaFase,defCustom){
   preenchimento.intensity=.3+def.capitulo*.05;
   if(mutadorAtivoHoras('pagina-escura')){
     const escuro=new THREE.Color(0x17181d);
-    scene.background.copy(escuro);scene.fog.color.copy(escuro);
+    aplicaCeuPagina(0x17181d,true);scene.fog.color.copy(escuro);
     scene.fog.near=5;scene.fog.far=27;
     sol.intensity*=.42;preenchimento.intensity=.1;
   }
