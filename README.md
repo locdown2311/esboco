@@ -2,7 +2,11 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.14** (exibida no menu principal do jogo).
+Versão atual: **0.15** (exibida no menu principal do jogo).
+
+## 0.15
+
+- Correção grave (print do Matheus): a bala parecia vir de trás da arma porque nascia num ponto fixo a 0,4 m do jogador, não na ponta do modelo. Agora a boca do cano é medida da malha real de cada uma das 16 armas Meshy (ponta +Z na linha do cano; besta na calha do virote, grampos na saída), projetada da tela do viewmodel pro mundo pelo mesmo raio da câmera: projétil, trilha, flash, fumaça e cápsula nascem na ponta da arma em tela, com recuo/sway do frame, convergindo pro centro da cruz. Lança-tintas idem. Sem mecânica nova, sem remover elemento.
 
 ## 0.14
 

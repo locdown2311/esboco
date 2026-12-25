@@ -7477,7 +7477,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.14';
+const VERSAO_JOGO='0.15';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -16884,6 +16884,30 @@ function montaViewmodel3d(chave){
   arma.scale.setScalar(pose.s);
   suporte.add(arma);vmGrupo.add(suporte);
   vm3dArma={suporte,modelo:arma,pose};
+  /* 0.15: boca do cano MEDIDA do modelo real (ponta +Z da malha, na
+     linha do cano y=0; besta na calha do virote, grampos na saída do
+     grampo). É daqui que bala, trilha, flash e fumaça nascem — nunca
+     de um ponto fixo atrás/lateral da arma. */
+  {
+    arma.updateMatrixWorld(true);
+    const invArma=new THREE.Matrix4().copy(arma.matrixWorld).invert();
+    let maxZ=-Infinity;
+    arma.traverse(m=>{
+      if(!m.isMesh||!m.geometry)return;
+      if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
+      const bb=m.geometry.boundingBox;if(!bb)return;
+      const rel=new THREE.Matrix4().multiplyMatrices(invArma,m.matrixWorld);
+      for(const cx of [bb.min.x,bb.max.x])
+       for(const cy of [bb.min.y,bb.max.y])
+        for(const cz of [bb.min.z,bb.max.z]){
+          const v=new THREE.Vector3(cx,cy,cz).applyMatrix4(rel);
+          if(v.z>maxZ)maxZ=v.z;
+        }
+    });
+    const yBoca=chave==='besta'?.042:chave==='grampos'?-.08:
+      chave==='tinta'?-.02:0;
+    vm3dArma.bocaLocal=[0,yBoca,Number.isFinite(maxZ)?maxZ:.3];
+  }
   /* mãos nos pontos de pegada reais do modelo */
   const pontoPegada=(local)=>{
     const p=new THREE.Vector3(local[0],local[1],local[2])
@@ -16891,6 +16915,7 @@ function montaViewmodel3d(chave){
     p.applyEuler(suporte.rotation);
     return p.add(suporte.position);
   };
+  vm3dArma.bocaVm=pontoPegada(vm3dArma.bocaLocal);
   /* mão proporcional à arma: nunca maior que a empunhadura pede */
   const escalaMao=Math.min(.64,Math.max(.52,.48+pose.s*.22));
   const raioMao=(pose.raioPegada||.034)/escalaMao;
@@ -21030,7 +21055,7 @@ function fumacaECapsula(origem,dir,forca){
   if(!matFumaca){matFumaca=new THREE.MeshBasicMaterial({color:0x9a9484,
     transparent:true,opacity:.11,depthWrite:false});}
   if(!matCapsula){matCapsula=new THREE.MeshBasicMaterial({color:0xd8c49a});}
-  const boca=origem.clone().addScaledVector(dir,.9);
+  const boca=origem.clone().addScaledVector(dir,.12); /* 0.15: origem já é a boca do cano */
   const baforadas=clamp(Math.round(2.2*forca),1,4);
   for(let i=0;i<baforadas;i++){
     const m=pegaParticula(geoFumaca,matFumaca);
@@ -21045,7 +21070,8 @@ function fumacaECapsula(origem,dir,forca){
   }
   const direita=new THREE.Vector3(-dir.z,0,dir.x).normalize();
   const capsula=pegaParticula(geoCapsula,matCapsula);
-  capsula.position.copy(origem).add(direita.clone().multiplyScalar(.18));
+  capsula.position.copy(origem).addScaledVector(dir,-.28)
+    .add(direita.clone().multiplyScalar(.16));
   scene.add(capsula);
   particulas.push({mesh:capsula,vida:.75,
     vel:direita.multiplyScalar(rand(1.1,1.7)*(.8+forca*.3))
@@ -24781,8 +24807,10 @@ function acaoJogador(){
   if(a.tipo==='chamas'){
     tirosPaginaHoras++;
     const dir=direcaoOlhar();
-    const origem=jogador.pos.clone().addScaledVector(dir,.45);
-    origem.y-=.1;aplicaFeelArma('chamas');pressaoGatilho=1;disparaChamas(dir,origem);return;
+    const origem=origemBocaCanoJogador(dir);
+    const alvoCruz=jogador.pos.clone().addScaledVector(dir,30);
+    const dirJato=alvoCruz.sub(origem).normalize();
+    aplicaFeelArma('chamas');pressaoGatilho=1;disparaChamas(dirJato,origem);return;
   }
   if(a.municao<=0){recado(L('acabou. arremessa ela!','empty. throw it!'),true);somPega();return;}
   if(a.tipo==='minigun'){
@@ -24797,10 +24825,11 @@ function acaoJogador(){
   if(typeof telemetria!=='undefined'){telemetria.tiros++;
     teleSoma(telemetria.armas,a.tipo);salvaTelemetria();}
   registraTiroEstande();
-  const dir=direcaoOlhar(),
-    origem=jogador.pos.clone().addScaledVector(dir,.4);
-  origem.y-=.08;
-  /* 0.14 eficacia: a bala nasce na boca do cano e CONVERGE pro centro
+  const dir=direcaoOlhar();
+  /* 0.15: origem na boca real do cano do viewmodel (antes era um
+     ponto fixo a .4m do jogador — a bala parecia vir de trás da arma) */
+  const origem=origemBocaCanoJogador(dir);
+  /* a bala nasce na boca do cano e CONVERGE pro centro
      da cruz (alvo a 30m na direcao do olhar) — sem desvio lateral
      escondido nem tiro paralelo abaixo da mira. Mirar/parado fecha a
      dispersao; andar abre um fio. */
@@ -24886,8 +24915,13 @@ function acaoJogador(){
   const feel=aplicaFeelArma(a.tipo);
   const f=$('flash');
   f.style.opacity=(config.reduzirFlash?.3:1)*feel.flash;
+  if(ultimaBocaTela){ /* flash exatamente na ponta do cano */
+    f.style.left=((ultimaBocaTela.x*.5+.5)*innerWidth)+'px';
+    f.style.top=((-ultimaBocaTela.y*.5+.5)*innerHeight)+'px';
+    f.style.right='auto';f.style.bottom='auto';
+  }
   f.style.transform=
-    `rotate(${rand(-30,30)}deg) scale(${rand(.8,1.25)*(.55+feel.flash*.55)})`;
+    `translate(-50%,-50%) rotate(${rand(-30,30)}deg) scale(${rand(.8,1.25)*(.55+feel.flash*.55)})`;
   setTimeout(()=>f.style.opacity=0,config.reduzirFlash?40:55);
   if(!['besta','katana','garrafa','granada','desenhada'].includes(a.tipo))
     fumacaECapsula(origem,dirMira,feel.fumaca);
@@ -24929,6 +24963,33 @@ function atualizaTiroSegurado(dt){
       fontesTiroSegurado.clear();timerTiroSegurado=0;return;}
     timerTiroSegurado+=CADENCIA_SEGURANDO[jogador.arma.tipo];
   }
+}
+/* 0.15: origem do tiro do jogador = boca do cano do viewmodel
+   projetada na tela e trazida pro mundo pelo mesmo raio da câmera.
+   A bala nasce exatamente onde a ponta da arma está na tela (com
+   recuo/sway/bob do frame) e converge pro centro da cruz. */
+let ultimaBocaTela=null;
+function origemBocaCanoJogador(dir){
+  const tipo=jogador.arma.tipo;
+  if(vm3dArma&&vm3dArma.bocaVm&&vm3dChave===tipo){
+    vmGrupo.updateMatrixWorld(true);
+    vmCamera.aspect=innerWidth/Math.max(1,innerHeight);
+    vmCamera.updateProjectionMatrix();
+    const pVm=vm3dArma.bocaVm.clone().applyMatrix4(vmGrupo.matrixWorld);
+    const ndc=pVm.clone().project(vmCamera);
+    if(Number.isFinite(ndc.x)&&Number.isFinite(ndc.y)&&
+       Math.abs(ndc.x)<1.2&&Math.abs(ndc.y)<1.2){
+      ultimaBocaTela={x:ndc.x,y:ndc.y};
+      camera.updateMatrixWorld(true);
+      const raio=new THREE.Vector3(ndc.x,ndc.y,.5).unproject(camera)
+        .sub(camera.position).normalize();
+      return camera.position.clone().addScaledVector(raio,.55);
+    }
+  }
+  ultimaBocaTela=null;
+  const origem=jogador.pos.clone().addScaledVector(dir,.4);
+  origem.y-=.08;
+  return origem;
 }
 function bocaDoCano(ini){
   const yaw=ini.grupo.rotation.y;
