@@ -9,11 +9,10 @@
 <meta property="og:description" content="FPS estilo SUPERHOT desenhado à mão: desenha tua arma, apaga rabiscos, enfrenta a mão do desenhista.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f4f1e8'/%3E%3Cpath d='M20 78 L62 22 L74 30 L36 82 L18 88 Z' fill='%231c1c1c'/%3E%3Ccircle cx='76' cy='72' r='13' fill='none' stroke='%23c8101e' stroke-width='7'/%3E%3C/svg%3E">
 <meta name="description" content="FPS desenhado à mão: o tempo só anda quando você se mexe.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<!-- 0.23: sem fonte externa; pilha local manuscrita, funciona offline -->
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#f4f1e8;cursor:crosshair;
-    font-family:"Caveat","Segoe Print","Comic Sans MS",cursive;color:#1c1c1c}
+    font-family:"Comic Sans MS","Segoe Print","Bradley Hand","Chalkboard SE",cursive;color:#1c1c1c}
   #jogo{position:fixed;inset:0;display:block}
   /* grão de papel por cima de tudo */
   #papel{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:.5;mix-blend-mode:multiply;
@@ -1527,6 +1526,23 @@
     #anotacao{top:max(118px,15vh);font-size:16px;padding:4px 12px}
     #recompensa{top:max(118px,15vh)}}
 
+
+  /* ===== 0.23: abertura e mobile sem empilhar cartão ===== */
+  body.cartao-aberto #prompt{opacity:0}
+  #cartao-pagina{width:min(500px,86vw);box-sizing:border-box}
+  @media (max-width:760px){
+    #objetivo{left:8px;top:8px;max-width:44vw;font-size:13px;padding:3px 8px}
+    #tempo{right:8px;top:8px;max-width:38vw;font-size:12px;padding:2px 6px}
+    #palavra-chip{top:104px;font-size:15px}
+    #anotacao{top:146px;font-size:15px;max-width:88vw}
+    #cartao-pagina{width:min(430px,88vw);top:24%}
+    #cartao-nome{font-size:min(11vw,44px)!important}
+    #cartao-ideia{font-size:17px!important}
+    #cartao-rota{font-size:15px!important}
+    #prompt{top:44%;bottom:auto;font-size:19px;max-width:88vw}
+    #hud{max-width:52vw;font-size:14px}
+    #recado{top:30%;font-size:24px}
+  }
 </style>
 
 <style id="polimento-09">
@@ -7488,7 +7504,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.22.1';
+const VERSAO_JOGO='0.23';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -8501,7 +8517,7 @@ function baixaFlipbookHoras(){
     c.width=colunas*320;c.height=linhas*180+72;
     const x=c.getContext('2d');
     x.fillStyle='#f4f1e8';x.fillRect(0,0,c.width,c.height);
-    x.fillStyle='#1c1c1c';x.font='700 42px Caveat, cursive';
+    x.fillStyle='#1c1c1c';x.font='700 42px "Comic Sans MS","Segoe Print",cursive';
     x.textAlign='center';
     x.fillText('ESBOÇO · '+nomeBuildHoras(),c.width/2,48);
     for(let i=0;i<total;i++){
@@ -10631,13 +10647,13 @@ function folhasVoando(qtd,alcance){
     for(let tent=0;tent<8&&!posicaoLivre(x,z,.4,0);tent++){
       x=rand(-alcance,alcance);z=rand(-alcance,alcance);}
     folha.rotation.x=-Math.PI/2;folha.rotation.z=rand(0,6.28);
-    folha.position.set(x,.036+i*.0015,z); /* 0.22: sem plano coplanar (auditoria pág.15) */
+    folha.position.set(x,.03+i*.007,z); /* 0.23: degrau de 7mm entre folhas, sem coplanar */
     folha.receiveShadow=true;
     grupoCenario.add(folha);
     const risco=new THREE.Mesh(new THREE.PlaneGeometry(.3,.035),
       matGrafite);
     risco.rotation.x=-Math.PI/2;risco.rotation.z=folha.rotation.z;
-    risco.position.set(x,.034+i*.0015,z);
+    risco.position.set(x,.032+i*.007,z);
     grupoCenario.add(risco);
   }
 }
@@ -11708,7 +11724,7 @@ function texturaTextoLinha(texto,cor){
   const ctx=c.getContext('2d');
   ctx.clearRect(0,0,512,128);
   ctx.fillStyle=cor||'#23211d';
-  ctx.font='700 64px Caveat, cursive';
+  ctx.font='700 64px "Comic Sans MS","Segoe Print",cursive';
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillText(texto,256,68);
   return preparaTexturaTexto(new THREE.CanvasTexture(c));
@@ -13925,6 +13941,7 @@ const estaArmado=ini=>!!ini&&TIPOS_ATIRADORES.includes(ini.tipo)&&
 let cartaoTimer=null;
 function escondeCartaoPagina(){
   clearTimeout(cartaoTimer);
+  document.body.classList.remove('cartao-aberto');
   const c=$('cartao-pagina');if(c)c.style.opacity=0;
 }
 function cartaoPagina(){
@@ -13943,8 +13960,10 @@ function cartaoPagina(){
   if(elTrilha)elTrilha.textContent='♪ '+L('trilha: ','track: ')+
     nomeTrilhaPagina(def.nome);
   const c=$('cartao-pagina');c.style.opacity=1;
+  document.body.classList.add('cartao-aberto');
   clearTimeout(cartaoTimer);
-  cartaoTimer=setTimeout(()=>{c.style.opacity=0;},2300);
+  cartaoTimer=setTimeout(()=>{c.style.opacity=0;
+    document.body.classList.remove('cartao-aberto');},2300);
 }
 function recado(texto,destaque,classe){
   /* três canetas: destaque do jogador é azul; vermelho só com
@@ -16391,7 +16410,8 @@ function esferaVm(x,y,z,rx,ry,rz,mat,rot){
   return m;
 }
 function juntaVm(x,y,z,r,mat){
-  return esferaVm(x,y,z,r*1.04,r*.94,r*1.08,mat);
+  /* 0.23: nó facetado alongado com contorno, nunca bolinha */
+  return caixaVm(r*1.55,r*1.7,r*1.55,x,y,z,.35,.3,.2,mat);
 }
 function anelVm(g,centro,dir,raio,tubo,mat){
   const anel=new THREE.Mesh(
@@ -16433,14 +16453,17 @@ function dedoVm(g,pontos,r0,opcoes){
     g.add(prismaVm(pontos[i],pontos[i+1],
       r0*(1-t0*.2),r0*(1-t1*.2)));
     if(i>0){
+      /* falange contínua facetada + sulco de tinta na dobra,
+         sem esfera de junta (era o dedo-bolinha) */
       const dir=pontos[i+1].clone().sub(pontos[i]).normalize();
-      g.add(juntaVm(pontos[i].x,pontos[i].y,pontos[i].z,
-        r0*(1-t0*.16)*1.08));
-      anelVm(g,pontos[i],dir,r0*(1-t0*.16)*.98,.0032);
+      anelVm(g,pontos[i],dir,r0*(1-t0*.16)*1.01,.0042,matContornoVm);
     }
   }
   const ponta=pontos[pontos.length-1];
-  g.add(juntaVm(ponta.x,ponta.y,ponta.z,r0*.82));
+  {const antesP=pontos[pontos.length-2];
+   const dirP=ponta.clone().sub(antesP).normalize();
+   g.add(prismaVm(ponta.clone().addScaledVector(dirP,-r0*.7),
+     ponta.clone().addScaledVector(dirP,r0*.55),r0*.78,r0*.42));}
   if(!opcoes.semUnha){
     const antes=pontos[pontos.length-2];
     const dir=ponta.clone().sub(antes).normalize();
@@ -16620,6 +16643,12 @@ function criaMaoPegadaVm(lado,escala,opcoes){
       V3(-lado*(raio+r*.55),y+.01,raio*.55)],r,
       {normalUnha:V3(-lado*.5,.4,-.7)});
   });
+  /* sulcos de tinta entre os dedos enrolados: cinco dedos contáveis */
+  for(let i=0;i<dedosParaEnrolar.length-1;i++){
+    const ym=(dedosParaEnrolar[i]+dedosParaEnrolar[i+1])/2;
+    g.add(prismaVm(V3(lado*(raio+.028),ym,-raio*.2),
+      V3(-lado*(raio+.028),ym,-raio*.55),.0035,.0035,matContornoVm));
+  }
   /* polegar na lateral do dorso, deitado apontando pra frente */
   dedoVm(g,[
     V3(lado*(raio*.7),-.06,raio+.02),
@@ -18561,7 +18590,10 @@ function texturaLetra(texto,vermelho){
   ctx.strokeStyle='#23211d';ctx.lineWidth=7;
   ctx.strokeRect(8,8,240,144);
   ctx.fillStyle=vermelho?'#174ea6':'#1c1c1c';
-  ctx.font='700 '+(texto.length>2?54:96)+'px Caveat, cursive';
+  let tamFonte=texto.length>2?54:96;
+  ctx.font='700 '+tamFonte+'px "Comic Sans MS","Segoe Print",cursive';
+  while(tamFonte>18&&ctx.measureText(texto).width>224){
+    tamFonte-=3;ctx.font='700 '+tamFonte+'px "Comic Sans MS","Segoe Print",cursive';}
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillText(texto,128,86);
   const t=preparaTexturaTexto(new THREE.CanvasTexture(c));
@@ -18575,7 +18607,7 @@ function cartaoLetra(texto,x,y,z,vermelho,baseY){
   const mat=new THREE.MeshBasicMaterial({map:texturaLetra(texto,vermelho),
     side:THREE.DoubleSide,alphaTest:.08});
   mat.userData={descartavel:true};
-  const largura=texto.length>2?1.35:.74,altura=texto.length>2?.84:.74;
+  const largura=texto.length>2?Math.min(2.25,.72+texto.length*.078):.74,altura=texto.length>2?.84:.74;
   const fundo=new THREE.Mesh(new THREE.BoxGeometry(largura+.07,altura+.07,.035),
     vermelho?matMarca:matPreto);
   fundo.position.set(0,y,-.025);fundo.castShadow=true;grupo.add(fundo);
@@ -24609,6 +24641,9 @@ function executaMeleeJogador(origem){
   if(estado!=='jogando'||contagemAtiva()||meleeJogador.cd>0||golpePendente.ativo)
     return false;
   const a=jogador.arma;
+  /* 0.23: repertório é por arma — trocar zera o combo melee */
+  if(meleeJogador.armaCombo!==a.tipo){meleeJogador.combo=0;
+    meleeJogador.comboT=0;meleeJogador.armaCombo=a.tipo;}
   /* chute dedicado: perna livre mesmo armado, alcance maior e
      empurrão forte que abre a guarda */
   if(origem==='chute'){
@@ -27213,7 +27248,7 @@ function defEstande(){
         nomeCobertura:'caixa do estande'});
       caixa(-9.6,1.25,-30,1.1,.7,1.1,matCaixa,{colide:true,destrutivel:9999,
         nomeCobertura:'caixa do estande'});
-      cartaoLetra(L('desafio melee','melee challenge'),-8.7,1.5,-8.5,true,0);
+      cartaoLetra(L('desafio melee','melee challenge'),-3.2,2.85,-12,true,0);
       montaPaineisEstande();
     }};
 }
@@ -27247,8 +27282,8 @@ function criaDummyEstande(tipo,x,z){
 }
 function povoaEstande(){
   estande.respawns.length=0;
-  [[8.2,-2],[9.4,-5.5],[8.2,-9],[9.4,-12.5],[-8.7,-2.5],[-8.7,-5.5],
-   [8.2,-16],[-8.7,-8.5],[9.4,-19],[-8.7,-11.5]]
+  [[7.6,-4],[8.3,-5.5],[7.9,-9],[8.3,-12.5],[-7.8,-4],[-8.1,-5.5],
+   [7.9,-16],[-8.1,-8.5],[8.3,-19],[-8.1,-11.5]]
     .slice(0,estande.qtdBonecos)
     .forEach(([x,z])=>criaDummyEstande(estande.tipoDummy,x,z));
 }
@@ -27446,9 +27481,9 @@ function texturaPainelEstande(texto,ativo){
   ctx.fillStyle=ativo?'#ffd23f':'#f7f4ec';ctx.fillRect(0,0,512,128);
   ctx.strokeStyle='#23211d';ctx.lineWidth=10;ctx.strokeRect(6,6,500,116);
   ctx.fillStyle='#174ea6';ctx.textAlign='center';ctx.textBaseline='middle';
-  let tamanho=58;ctx.font='700 '+tamanho+'px Caveat, cursive';
+  let tamanho=58;ctx.font='700 '+tamanho+'px "Comic Sans MS","Segoe Print",cursive';
   while(ctx.measureText(texto).width>470&&tamanho>26){
-    tamanho-=4;ctx.font='700 '+tamanho+'px Caveat, cursive';}
+    tamanho-=4;ctx.font='700 '+tamanho+'px "Comic Sans MS","Segoe Print",cursive';}
   ctx.fillText(texto,256,68);
   return preparaTexturaTexto(new THREE.CanvasTexture(c));
 }
@@ -28506,7 +28541,42 @@ function aplicaLevelDesign(def){
     }
   }
 }
+function separaPlanosCoplanares(){
+  /* 0.23: nenhum plano horizontal opaco sobreposto fica a <=4mm de
+     outro (z-fighting acusado em 13 páginas + 5 Folhas): o de cima
+     sobe degraus de 6mm até separar. Só decoração de chão. */
+  if(typeof grupoCenario==='undefined'||!grupoCenario)return 0;
+  const planos=[];
+  grupoCenario.traverse(o=>{
+    if(!o.isMesh||!o.visible||!o.geometry||
+       o.geometry.type!=='PlaneGeometry')return;
+    if(Math.abs(o.rotation.x+Math.PI/2)>=.01)return;
+    if(o.material&&o.material.transparent&&
+       o.material.depthWrite===false)return;
+    planos.push({o,x:o.position.x,z:o.position.z,
+      w:o.geometry.parameters.width*(o.scale.x||1),
+      d:o.geometry.parameters.height*(o.scale.y||1)});
+  });
+  planos.sort((a,b)=>a.o.position.y-b.o.position.y);
+  let movidos=0;
+  for(let i=0;i<planos.length;i++)for(let j=0;j<i;j++){
+    const a=planos[i],b=planos[j];
+    if(Math.abs(a.x-b.x)<(a.w+b.w)/2*.8&&
+       Math.abs(a.z-b.z)<(a.d+b.d)/2*.8&&
+       Math.abs(a.o.position.y-b.o.position.y)<=.004){
+      a.o.position.y=b.o.position.y+.006;movidos++;
+    }
+  }
+  return movidos;
+}
 function reinicia(novaFase,defCustom){
+  /* 0.23: trocar de página/modo sempre fecha o editor e limpa
+     speedrun/demo (quem inicia esses modos liga a flag depois;
+     restart/morte sem novaFase preserva a corrida) */
+  const edEl=$('editor');if(edEl)edEl.classList.add('escondida');
+  if(novaFase||defCustom){modoSpeedrun=false;modoDemo=false;
+    if(typeof atualizaSplitsSpeedrun==='function')
+      atualizaSplitsSpeedrun();}
   if(!novaFase&&!defCustom&&defAtual&&
      (defAtual.infinito||defAtual.nome==='estande de tiro'||
       defAtual.extra||defAtual.desafioChefe))
@@ -28556,6 +28626,7 @@ function reinicia(novaFase,defCustom){
   limitesAtual=def.limites;def.monta();
   vestePagina(def);
   aplicaLevelDesign(def);
+  separaPlanosCoplanares();
   if(novaFase&&typeof telemetria!=='undefined'&&!def.infinito&&
      def.nome!=='estande de tiro'){
     telePagina(faseAtual).tentativas++;salvaTelemetria();}
@@ -28913,7 +28984,7 @@ function atualizaInimigos(dtg,dt){
       /* 0.22.1: sem teto rigido de 1,5s que cortava stuns planejados de
          2,1-2,2s (tanque, palavras, granadas) no 1o frame; o piso de
          tempo real abaixo ja evita inimigo inerte para sempre parado */
-      ini.atordoado-=Math.max(dtg,dt*.6);ini.tiroExtra=0;ini.miraTempo=0;
+      ini.atordoado-=Math.max(dtg,dt*.75); /* 0.23 piso real */ini.tiroExtra=0;ini.miraTempo=0;
       if(ini.melee&&ini.melee.estado!=='pronto')
         cancelaMeleeInimigo(ini,0);
       ini.vel.multiplyScalar(Math.max(0,1-dtg*4));
@@ -28960,9 +29031,9 @@ function atualizaInimigos(dtg,dt){
       const alvoRotX=leanAlvo*diagFator*(ini.queda.sinalX||0);
       const alvoRotZ=leanAlvo*diagFator*(ini.queda.sinalZ||0);
       ini.grupo.rotation.x+=(alvoRotX-ini.grupo.rotation.x)*
-        Math.min(1,dtg*7);
+        Math.min(1,Math.max(dtg,dt*.6)*7);
       ini.grupo.rotation.z+=(alvoRotZ-ini.grupo.rotation.z)*
-        Math.min(1,dtg*7);
+        Math.min(1,Math.max(dtg,dt*.6)*7);
       const progressoQueda=clamp(Math.hypot(ini.grupo.rotation.x,
         ini.grupo.rotation.z)/1.3,0,1);
       const deslize=ini.quedaFraca?.3:1.22*(ini.escalaBaseY||1);
@@ -28971,7 +29042,7 @@ function atualizaInimigos(dtg,dt){
         .add(ini.vel.clone().multiplyScalar(dtg));
       /* quadril assenta no papel quando deita de verdade */
       const alturaAlvo=(ini.quedaFraca?0:-.1)*progressoQueda;
-      pos.y+=(alturaAlvo-pos.y)*Math.min(1,dtg*5);
+      pos.y+=(alturaAlvo-pos.y)*Math.min(1,Math.max(dtg,dt*.6)*5);
       /* teto de velocidade da queda: empurrão nenhum vira atravessar
          o carro/parede e sair do outro lado */
       const velQueda=Math.hypot(ini.vel.x,ini.vel.z);
@@ -29416,13 +29487,13 @@ function atualizaInimigos(dtg,dt){
     /* inclinação do corpo com a aceleração + balanço da corrida */
     const lateral=ini.vel.dot(perp),frente=ini.vel.dot(dir);
     ini.grupo.rotation.z+=(clamp(-lateral*.045,-.22,.22)-ini.grupo.rotation.z)
-      *Math.min(1,dtg*7);
+      *Math.min(1,Math.max(dtg,dt*.6)*7);
     const pernasFora=(ini.membrosPerdidos.perna[0]?1:0)+
       (ini.membrosPerdidos.perna[1]?1:0);
     const inclinacaoFrente=clamp(frente*.035,-.05,.17)+
       (pernasFora===2?.82:pernasFora===1?.3:0);
     ini.grupo.rotation.x+=(inclinacaoFrente-ini.grupo.rotation.x)
-      *Math.min(1,dtg*7);
+      *Math.min(1,Math.max(dtg,dt*.6)*7);
     const pernasPerdidas=(ini.membrosPerdidos.perna[0]?1:0)+
       (ini.membrosPerdidos.perna[1]?1:0);
     const manca=ini.pernasFeridas[0]||ini.pernasFeridas[1];
@@ -29464,7 +29535,7 @@ function atualizaInimigos(dtg,dt){
       ini.reacao*ini.reacaoLado*.18+
       cambaleio*(ini.cambaleioLado||1)*.34;
     ini.grupo.rotation.z+=(inclinacaoLateral-ini.grupo.rotation.z)
-      *Math.min(1,dtg*7);
+      *Math.min(1,Math.max(dtg,dt*.6)*7);
     const ventoVisual=clamp(ini.vento/.38,0,1);
     ini.torso.rotation.y=clamp(lateral*.12,-.4,.4)+ini.reacao*ini.reacaoLado*.35;
     ini.torso.rotation.x=ini.reacao*.22-ventoVisual*.34
@@ -32973,10 +33044,11 @@ function laco(agora){
     const passosMundo=clamp(Math.ceil(dtgMundo/(1/60)),1,3);
     for(let passoMundo=0;passoMundo<passosMundo;passoMundo++){
       atualizaCenarioDinamico(dtgMundo/passosMundo);
-      if(estado!=='menu')atualizaInimigos(dtgMundo/passosMundo,dt/passosMundo);
+      if(estado!=='menu')atualizaInimigos(dtgMundo/passosMundo,
+        Math.min(.5,dtBruto||dt)/passosMundo); /* 0.23 dt real sem teto de 50ms */
       atualizaChefao(dtgMundo/passosMundo,dt/passosMundo);
       atualizaBalas(dtgMundo/passosMundo);
-      atualizaObjetos(dtgMundo/passosMundo,dt/passosMundo);
+      atualizaObjetos(dtgMundo/passosMundo,Math.min(.5,dtBruto||dt)/passosMundo);
     }
     if(!contagem.ativa)atualizaObjetivos(dtg,dt);
     if(!contagem.ativa)atualizaPacoteNovo(dtg,dt);
@@ -33331,7 +33403,7 @@ function baixaCanvasKit(canvas,nome){
 }
 function desenhaTituloKit(x,cx,y,tamanho){
   x.save();x.textAlign='center';x.textBaseline='middle';
-  x.font='700 '+tamanho+'px Caveat,"Segoe Print",cursive';
+  x.font='700 '+tamanho+'px "Comic Sans MS","Segoe Print",cursive';
   const partes=[['ESBO','#23211d'],['Ç','#174ea6'],['O','#23211d']];
   const larguras=partes.map(([t])=>x.measureText(t).width);
   let px=cx-larguras.reduce((s,v)=>s+v,0)/2;
@@ -33358,10 +33430,10 @@ function geraCapaKit(){
     x.fillStyle=grad;x.fillRect(0,300,900,260);
     desenhaTituloKit(x,450,150,190);
     x.fillStyle='#23211d';x.textAlign='center';
-    x.font='700 52px Caveat,"Segoe Print",cursive';
+    x.font='700 52px "Comic Sans MS","Segoe Print",cursive';
     x.fillText(L('o tempo só anda quando você se mexe.',
       'time only moves when you do.'),450,268);
-    x.font='700 40px Caveat,"Segoe Print",cursive';
+    x.font='700 40px "Comic Sans MS","Segoe Print",cursive';
     x.fillStyle='#174ea6';
     x.fillText(L('desenha tua arma · apaga os rabiscos',
       'draw your weapon · erase the scribbles'),450,1128);
@@ -33385,7 +33457,7 @@ function geraCapsulaKit(){
     x.fillStyle=grad;x.fillRect(0,430,1232,276);
     desenhaTituloKit(x,616,588,150);
     x.fillStyle='#23211d';x.textAlign='center';
-    x.font='700 42px Caveat,"Segoe Print",cursive';
+    x.font='700 42px "Comic Sans MS","Segoe Print",cursive';
     x.fillText(L('o tempo só anda quando você se mexe.',
       'time only moves when you do.'),616,678);
     molduraPapelKit(x,1232,706);
@@ -33448,7 +33520,7 @@ function geraContatoKit(){
     const x=c.getContext('2d');
     x.fillStyle='#f7f4ec';x.fillRect(0,0,c.width,c.height);
     x.fillStyle='#23211d';x.textAlign='left';
-    x.font='700 40px Caveat,"Segoe Print",cursive';
+    x.font='700 40px "Comic Sans MS","Segoe Print",cursive';
     x.fillText('ESBOÇO · '+nomeModoAtual(),18,44);
     uso.forEach((q,i)=>{
       x.drawImage(q,(i%cols)*320,64+Math.floor(i/cols)*180,320,180);});
@@ -36562,11 +36634,11 @@ function exportaFotoPagina(){
     x.fillRect(-95,-22,190,44);x.restore();
     x.restore();
     x.fillStyle='#23211d';x.textAlign='left';
-    x.font='700 64px Caveat, cursive';
+    x.font='700 64px "Comic Sans MS","Segoe Print",cursive';
     x.fillText('ESBOÇO',196,1052);
     const campo=$('foto-frase');
     const frase=modoFoto.comFrase&&campo?campo.value.trim():'';
-    x.font='500 52px Caveat, cursive';
+    x.font='500 52px "Comic Sans MS","Segoe Print",cursive';
     x.fillStyle='#174ea6';
     const legendaFoto=frase||nomePaginaAtualFoto();
     x.fillText(legendaFoto.slice(0,72),196,1128,980);
@@ -36574,14 +36646,14 @@ function exportaFotoPagina(){
     const data=String(hoje.getDate()).padStart(2,'0')+'/'+
       String(hoje.getMonth()+1).padStart(2,'0')+'/'+hoje.getFullYear();
     x.textAlign='right';x.fillStyle='#23211d';
-    x.font='700 44px Caveat, cursive';
+    x.font='700 44px "Comic Sans MS","Segoe Print",cursive';
     x.fillText(data,1436,1052);
     /* carimbo */
     x.save();x.translate(1300,1110);x.rotate(-.09);
     x.strokeStyle='#c8101e';x.lineWidth=5;
     x.strokeRect(-150,-42,300,84);
     x.fillStyle='#c8101e';x.textAlign='center';
-    x.font='700 46px Caveat, cursive';
+    x.font='700 46px "Comic Sans MS","Segoe Print",cursive';
     x.fillText(L('PÁGINA FOTOGRAFADA','PAGE PHOTOGRAPHED'),0,16);
     x.restore();
     const a=document.createElement('a');
@@ -37318,11 +37390,11 @@ $('btn-cartao').addEventListener('click',e=>{
     x.strokeStyle='#c8101e';x.lineWidth=4;
     x.beginPath();x.moveTo(96,0);x.lineTo(96,1350);x.stroke();
     x.textAlign='center';x.fillStyle='#1c1c1c';
-    x.font='700 150px Caveat, cursive';
+    x.font='700 150px "Comic Sans MS","Segoe Print",cursive';
     x.fillText('ESBOÇO',540,300);
-    x.fillStyle='#c8101e';x.font='700 84px Caveat, cursive';
+    x.fillStyle='#c8101e';x.font='700 84px "Comic Sans MS","Segoe Print",cursive';
     x.fillText($('fim-titulo').textContent,540,470);
-    x.fillStyle='#1c1c1c';x.font='500 54px Caveat, cursive';
+    x.fillStyle='#1c1c1c';x.font='500 54px "Comic Sans MS","Segoe Print",cursive';
     const palavras=$('fim-texto').textContent.split(' ');
     let linha='',yy=620;
     palavras.forEach(p=>{
@@ -37331,7 +37403,7 @@ $('btn-cartao').addEventListener('click',e=>{
       }else linha=linha?linha+' '+p:p;
     });
     if(linha)x.fillText(linha,540,yy);
-    x.font='700 58px Caveat, cursive';
+    x.font='700 58px "Comic Sans MS","Segoe Print",cursive';
     x.fillText('o tempo só anda quando você se mexe.',540,1120);
     x.fillStyle='#c8101e';
     x.fillText('desenha. apaga. sobrevive.',540,1220);

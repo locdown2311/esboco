@@ -2,7 +2,22 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.22.1** (exibida no menu principal do jogo).
+Versão atual: **0.23** (exibida no menu principal do jogo).
+
+## 0.23
+
+Correção do relatório de teste exaustivo da 0.22, sobre a 0.22.1:
+abertura/mobile sem empilhar cartão (prompt some enquanto o cartão
+da página está aberto), planos coplanares separados em degraus
+(z-fighting zerado nas 25 páginas + 5 Folhas), editor fecha ao
+trocar de página/modo, flag de speedrun não vaza pra
+desafio/semana/estande, mão sem dedos-bolinha (falanges facetadas
+contínuas, sulcos entre dedos, indicador no gatilho), placa
+"desafio melee" com texto cabendo na textura e bonecos do estande
+pra dentro, fonte sem rede (pilha local), combo melee zera ao
+trocar de arma e inimigo atordoado/arma de inimigo morto assentam
+em tempo real mesmo com o jogador parado. HUD "[V] parede" uma vez
+só já vinha corrigido na 0.22.1.
 
 ## 0.22.1 (PR corretivo da auditoria dos PRs #13–#24)
 
