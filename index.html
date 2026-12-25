@@ -7477,7 +7477,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.21';
+const VERSAO_JOGO='0.22';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -10620,7 +10620,7 @@ function folhasVoando(qtd,alcance){
     for(let tent=0;tent<8&&!posicaoLivre(x,z,.4,0);tent++){
       x=rand(-alcance,alcance);z=rand(-alcance,alcance);}
     folha.rotation.x=-Math.PI/2;folha.rotation.z=rand(0,6.28);
-    folha.position.set(x,.028+i*.0015,z);
+    folha.position.set(x,.036+i*.0015,z); /* 0.22: sem plano coplanar (auditoria pág.15) */
     folha.receiveShadow=true;
     grupoCenario.add(folha);
     const risco=new THREE.Mesh(new THREE.PlaneGeometry(.3,.035),
