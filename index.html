@@ -7477,7 +7477,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.18';
+const VERSAO_JOGO='0.19';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -16047,7 +16047,7 @@ const MESHY_POSE_GERAL={
     pegada:[0,-.138,-.042],gatilho:[0,-.065,.01],raioPegada:.035},
   escopeta:        {s:0.84,x:0.21,y:-0.24,z:-0.88,ry:0.36,rx:.03,rz:-.02,
     pegada:[0,-.105,-.244],gatilho:[0,-.065,-.05],raioPegada:.028,
-    mao2:[0,-.02,.5],apoio:'horizontal'},
+    mao2:[0,-.045,.44],apoio:'horizontal'},
   submetralhadora: {s:0.86,x:0.22,y:-0.23,z:-0.85,ry:0.36,rx:.03,rz:-.02,
     pegada:[0,-.11,-.017],gatilho:[0,-.055,.065],mao2:[0,-.01,.335],
     raioPegada:.033},
@@ -16058,8 +16058,8 @@ const MESHY_POSE_GERAL={
     pegada:[0,-.138,-.027],gatilho:[0,-.065,.07],raioPegada:.022,
     mao2:[0,-.03,.4],apoio:'horizontal'},
   minigun:         {s:0.86,x:0.18,y:-0.36,z:-0.9 /* 0.18 minigun enorme/pesada, presenca maxima abaixo do centro */,ry:0.34,rx:.02,rz:-.01,
-    pegada:[0,-.14,-.04],gatilho:[0,-.03,.05],raioPegada:.029,
-    mao2:[0,.19,.36],apoio:'alca'},
+    pegada:[0,-.16,-.1],gatilho:[0,-.05,-.01],raioPegada:.029,
+    mao2:[0,.155,.3],apoio:'alca'},
   marreta:         {s:0.72,x:0.21,y:-0.26,z:-0.9,ry:0.28,rx:-.12,rz:-.18,
     pegada:[0,0,-.16],mao2:[0,0,.22],cabo:true,raioPegada:.034},
   taco:            {s:0.68,x:0.21,y:-0.24,z:-0.88,ry:0.26,rx:-.08,rz:-.14,
@@ -16891,7 +16891,7 @@ function montaViewmodel3d(chave){
   suporte.position.set(pose.x,pose.y,pose.z);
   suporte.rotation.set(pose.rx||0,Math.PI+(pose.ry||0),pose.rz||0);
   arma.scale.setScalar(pose.s);
-  if(chave==='katana')arma.scale.x=pose.s*2.1; /* lamina larga legivel, nao agulha */
+  if(chave==='katana')arma.scale.x=pose.s*1.55; /* 0.19 lamina legivel sem contorno serrilhado */
   suporte.add(arma);vmGrupo.add(suporte);
   vm3dArma={suporte,modelo:arma,pose};
   /* 0.15: boca do cano MEDIDA do modelo real (ponta +Z da malha, na
@@ -16914,9 +16914,24 @@ function montaViewmodel3d(chave){
           if(v.z>maxZ)maxZ=v.z;
         }
     });
-    const yBoca=chave==='besta'?.042:chave==='grampos'?-.08:
-      chave==='tinta'?-.02:0;
-    vm3dArma.bocaLocal=[0,yBoca,Number.isFinite(maxZ)?maxZ:.3];
+    /* 0.19: centro real da boca = média dos vértices perto da ponta
+       (a linha do cano de verdade, não y=0 — era isso que fazia o
+       flash amarelo nascer no meio de algumas armas) */
+    let sx=0,sy=0,sn=0;
+    if(Number.isFinite(maxZ))arma.traverse(m=>{
+      if(!m.isMesh||!m.geometry||!m.geometry.attributes.position)return;
+      const pos=m.geometry.attributes.position;
+      const rel=new THREE.Matrix4().multiplyMatrices(invArma,m.matrixWorld);
+      const passo=Math.max(1,Math.floor(pos.count/400));
+      for(let i=0;i<pos.count;i+=passo){
+        const v=new THREE.Vector3().fromBufferAttribute(pos,i)
+          .applyMatrix4(rel);
+        if(v.z>maxZ-.09){sx+=v.x;sy+=v.y;sn++;}
+      }});
+    const yBoca=sn?sy/sn:(chave==='besta'?.042:chave==='grampos'?-.08:
+      chave==='tinta'?-.02:0);
+    const xBoca=sn?sx/sn:0;
+    vm3dArma.bocaLocal=[xBoca,yBoca,Number.isFinite(maxZ)?maxZ:.3];
   }
   /* mãos nos pontos de pegada reais do modelo */
   const pontoPegada=(local)=>{
@@ -17258,14 +17273,31 @@ function desenhaViewmodel3d(anim){
     }
     /* katana: guarda viva no idle e arco de corte legível, sem a
        lâmina atravessar a tela nem o corpo */
-    if(vm3dArma&&tipo==='katana'){
+    if(vm3dArma&&['katana','marreta','taco'].includes(tipo)){
       if(vm.acao==='golpe-katana'&&vm.t<1){
+        /* 0.19 trajetória por golpe do repertório */
         const arco=Math.sin(vm.t*Math.PI);
-        vmGrupo.rotation.z-=arco*.5;
-        vmGrupo.rotation.x-=arco*.28;
-        vmGrupo.position.x-=arco*.09;
-        vmGrupo.position.y+=arco*.05;
-      }else if(!config.reduzirMovimento){
+        const golpe=vm.tipoGolpe||'';
+        if(/estocada/.test(golpe)){
+          vmGrupo.position.z-=arco*.17;vmGrupo.position.x-=arco*.05;
+          vmGrupo.position.y+=arco*.03;vmGrupo.rotation.x-=arco*.1;
+        }else if(/vertical/.test(golpe)){
+          vmGrupo.rotation.x-=arco*.62;vmGrupo.position.y+=arco*.09;
+          vmGrupo.position.x-=arco*.03;
+        }else if(/horizontal|lateral/.test(golpe)){
+          vmGrupo.rotation.z-=arco*.72;vmGrupo.position.x-=arco*.15;
+          vmGrupo.rotation.y-=arco*.22;
+        }else if(/varredura/.test(golpe)){
+          vmGrupo.rotation.z-=arco*.85;vmGrupo.position.x-=arco*.17;
+          vmGrupo.position.y-=arco*.05;vmGrupo.rotation.y-=arco*.3;
+        }else if(/forte/.test(golpe)){
+          vmGrupo.rotation.z-=arco*.8;vmGrupo.rotation.x-=arco*.5;
+          vmGrupo.position.x-=arco*.13;vmGrupo.position.y+=arco*.08;
+        }else{ /* diagonal */
+          vmGrupo.rotation.z-=arco*.5;vmGrupo.rotation.x-=arco*.28;
+          vmGrupo.position.x-=arco*.09;vmGrupo.position.y+=arco*.05;
+        }
+      }else if(tipo==='katana'&&!config.reduzirMovimento){
         vmGrupo.rotation.z+=Math.sin(tResp*.9)*.012;
         vmGrupo.position.y+=Math.sin(tResp*1.3)*.004;
       }
@@ -21901,7 +21933,11 @@ function arremessaArma(){
     desenho:a.tipo==='desenhada'?dadosDesenhoAtual():null,
     vel:direcaoOlhar().multiplyScalar(15).add(new THREE.Vector3(0,2.2,0))};
   arremessados.push(arremesso);registraRastroArremesso(arremesso);
-  jogador.arma={tipo:'punho',municao:0};pulsoAcao=Math.max(pulsoAcao,.16);recuo=1;
+  /* 0.19 no estande garrafa/granada são infinitas: joga várias
+     seguidas pra testar, a mão não esvazia */
+  if(!(modoEstande&&['garrafa','granada'].includes(a.tipo)))
+    jogador.arma={tipo:'punho',municao:0};
+  pulsoAcao=Math.max(pulsoAcao,.16);recuo=1;
   marcaFeitoInicio('arremessar');
   animaMao('arremessar',.46);registraEventoHoras('arremesso',1);atualizaHud();
 }
@@ -24209,17 +24245,23 @@ function atualizaMeleeInimigo(ini,dtg,dist,visao){
   }
   return true;
 }
-function rastroMelee(dir,cor){
+function rastroMelee(dir,cor,golpe){
+  /* 0.19: rastro de tinta com forma por golpe — estocada reta e
+     fina, varredura larga e baixa, vertical alta, forte densa */
   const origem=jogador.pos.clone().addScaledVector(dir,1.15);
   origem.y-=.18;
   const direita=new THREE.Vector3(dir.z,0,-dir.x).normalize();
-  for(let i=0;i<10&&particulas.length<tetoParticulas();i++){
-    const t=i/9-.5;
+  const forma=/estocada/.test(golpe||'')?{n:7,larg:.35,alt:.05}
+    :/varredura|horizontal|lateral/.test(golpe||'')?{n:14,larg:2.1,alt:.14}
+    :/vertical|forte/.test(golpe||'')?{n:14,larg:1.1,alt:.62}
+    :{n:10,larg:1.5,alt:.28};
+  for(let i=0;i<forma.n&&particulas.length<tetoParticulas();i++){
+    const t=i/(forma.n-1)-.5;
     const mesh=pegaParticula(geoPedaco,
       matParticula(i%3===0?0xf2eee2:cor));
     mesh.position.copy(origem)
-      .add(direita.clone().multiplyScalar(t*1.5))
-      .add(new THREE.Vector3(0,Math.sin((t+.5)*Math.PI)*.28-.12,0));
+      .add(direita.clone().multiplyScalar(t*forma.larg))
+      .add(new THREE.Vector3(0,Math.sin((t+.5)*Math.PI)*forma.alt-.12,0));
     mesh.scale.set(1.6,.55,1);
     mesh.rotation.set(rand(0,3),rand(0,3),rand(0,3));
     scene.add(mesh);
@@ -24331,6 +24373,9 @@ function resolveContatoGolpe(){
     }
   }
   if(acertou||parry){
+    if(modoEstande&&estande.desafioMeleeAtivo&&acertou)
+      estande.desafioMeleeAcertos++;
+    if(modoEstande)estande.ultimoGolpe=g.fonte;
     if(['soco','direto','cruzado','gancho'].includes(g.fonte))marcaFeitoInicio('soco');
     meleeJogador.acertos++;
     g.contatoT=1;g.contatoLado=g.lado;
@@ -24354,8 +24399,11 @@ function resolveContatoGolpe(){
       comboTimer=Math.max(comboTimer,2.4);
     }
   }else{
-    /* whiff: combo quebra, nenhum dano, só o vento do golpe */
-    meleeJogador.combo=0;meleeJogador.comboT=0;
+    /* whiff: sem dano, só o vento. 0.19: o repertório melee
+       (katana/marreta/taco) avança mesmo errando — a variação é do
+       golpe, não do acerto; o combo expira pelo tempo. */
+    if(!['katana','marreta','taco','espada'].includes(g.fonte)){
+      meleeJogador.combo=0;meleeJogador.comboT=0;}
     if(resultado.bloqueadoPorCobertura){
       ruido(.1,700,.22,'bandpass');
       explosaoPapel(resultado.ponto,6,0xb9b2a2,1.1);
@@ -24367,6 +24415,8 @@ function resolveContatoGolpe(){
 }
 function atualizaGolpeJogador(dt){
   golpePendente.contatoT=Math.max(0,golpePendente.contatoT-dt*5.5);
+  if(meleeJogador.comboT>0){meleeJogador.comboT-=dt;
+    if(meleeJogador.comboT<=0)meleeJogador.combo=0;}
   if(!golpePendente.ativo)return false;
   golpePendente.t+=dt;
   if(!golpePendente.resolvido&&golpePendente.t>=golpePendente.contatoEm)
@@ -24518,9 +24568,12 @@ function executaMeleeJogador(origem){
     atualizaHud();return true;
   }
   meleeJogador.combo=meleeJogador.comboT>0?meleeJogador.combo+1:1;
-  meleeJogador.comboT=1.15;
+  meleeJogador.comboT=1.35;
   const comboNivel=meleeJogador.combo;
-  const forte=comboNivel>=3;
+  /* 0.19: katana tem repertório de 5 golpes; as outras melee fecham
+     o combo forte no 3º. O contador só zera no fim do repertório. */
+  const limiteCombo=a.tipo==='katana'?5:3;
+  const forte=comboNivel>=limiteCombo;
   if(forte)meleeJogador.combo=0;
   pulsoAcao=Math.max(pulsoAcao,.16);recuo=Math.max(recuo,.45);
   const extra=run.meleeAlcanceExtra||0;
@@ -24551,28 +24604,52 @@ function executaMeleeJogador(origem){
         empurraoLateral:tipoGolpe==='cruzado'?(lado===0?1:-1)*3.4:0,
         gira:tipoGolpe==='cruzado',levanta:tipoGolpe==='gancho'}});
   }else if(a.tipo==='marreta'){
-    /* marretada pesada: arco largo, empurrão enorme, uso limitado */
-    meleeJogador.cd=.62;
-    animaMao('golpe-katana',.55);vm.forte=true;vm.lado=1;
-    somMarretaAr();rastroMelee(direcaoOlhar(),COR.caneta);
-    iniciaGolpeJogador({lado:1,forte:true,fonte:'marreta',contatoEm:.24,
-      alcance:2.65+extra,dano:1.7*(run.meleeDanoMult||1),arco:.3,
-      opcoes:{maxAlvos:3,danoMembro:1.6,empurrao:6.2,comboNivel:3,
-        atordoamento:1.25,desarma:true}});
+    /* 0.19 repertório da marreta: lateral -> varredura baixa ->
+       marretada vertical forte (onda no chão). Uso limitado. */
+    const G=[{nome:'marreta-lateral',cd:.52,dur:.48,contato:.21,
+        alcance:2.6,dano:1.35,arco:.34,empurrao:5.2,membro:1.4,alvos:2},
+      {nome:'marreta-varredura',cd:.56,dur:.52,contato:.23,
+        alcance:2.7,dano:1.45,arco:.26,empurrao:5.8,membro:1.5,alvos:3},
+      {nome:'marreta-vertical',cd:.68,dur:.6,contato:.27,
+        alcance:2.65,dano:1.95,arco:.3,empurrao:6.8,membro:1.8,alvos:3}]
+      [Math.min(comboNivel,3)-1];
+    meleeJogador.cd=G.cd;
+    animaMao('golpe-katana',G.dur);vm.forte=forte;vm.lado=1;
+    vm.tipoGolpe=G.nome;
+    somMarretaAr();rastroMelee(direcaoOlhar(),COR.caneta,G.nome);
+    iniciaGolpeJogador({lado:1,forte,fonte:'marreta',contatoEm:G.contato,
+      alcance:G.alcance+extra,dano:G.dano*(run.meleeDanoMult||1),arco:G.arco,
+      opcoes:{maxAlvos:G.alvos,danoMembro:G.membro,empurrao:G.empurrao,
+        comboNivel:forte?3:comboNivel,
+        atordoamento:forte?1.4:1.0,desarma:true,
+        empurraoLateral:G.nome==='marreta-lateral'?3.2:0}});
     a.municao--;
     if(a.municao<=0){jogador.arma={tipo:'punho',municao:0};
       recado(L('o cabo do marretão quebrou.','the sledgehammer handle broke.'));}
   }else if(a.tipo==='taco'){
     /* tacada de sinuca: arco comprido, empurrão de mesa de bar;
        o taco racha a cada golpe e quebra no último */
-    meleeJogador.cd=.48;
-    animaMao('golpe-katana',.46);vm.forte=forte;vm.lado=1;
-    ruido(.14,900,.22,'bandpass',{tom:.8});
-    rastroMelee(direcaoOlhar(),COR.caneta);
-    iniciaGolpeJogador({lado:1,forte,fonte:'taco',contatoEm:.2,
-      alcance:2.75+extra,dano:(forte?1.05:.85)*(run.meleeDanoMult||1),
-      arco:.4,opcoes:{maxAlvos:2,danoMembro:.8,empurrao:4.6,
-        comboNivel,atordoamento:forte?1.1:.7,desarma:forte}});
+    /* 0.19 repertório do taco: tacada lateral -> estocada de
+       sinuca (longa e precisa) -> varredura forte que gira o alvo */
+    const G=[{nome:'taco-lateral',cd:.44,dur:.44,contato:.19,
+        alcance:2.75,dano:.85,arco:.4,empurrao:4.4,membro:.8,alvos:2,tom:.8},
+      {nome:'taco-estocada',cd:.42,dur:.4,contato:.17,
+        alcance:3.05,dano:.95,arco:.62,empurrao:5.4,membro:.95,alvos:1,tom:1.05},
+      {nome:'taco-varredura',cd:.54,dur:.52,contato:.23,
+        alcance:2.85,dano:1.2,arco:.3,empurrao:5.8,membro:1.05,alvos:3,tom:.65}]
+      [Math.min(comboNivel,3)-1];
+    meleeJogador.cd=G.cd;
+    animaMao('golpe-katana',G.dur);vm.forte=forte;vm.lado=1;
+    vm.tipoGolpe=G.nome;
+    ruido(.14,900,.22,'bandpass',{tom:G.tom});
+    rastroMelee(direcaoOlhar(),COR.caneta,G.nome);
+    iniciaGolpeJogador({lado:1,forte,fonte:'taco',contatoEm:G.contato,
+      alcance:G.alcance+extra,dano:G.dano*(run.meleeDanoMult||1),
+      arco:G.arco,opcoes:{maxAlvos:G.alvos,danoMembro:G.membro,
+        empurrao:G.empurrao,comboNivel,
+        atordoamento:forte?1.2:.7,desarma:forte,
+        gira:G.nome==='taco-varredura',
+        empurraoLateral:G.nome==='taco-lateral'?2.6:0}});
     a.municao--;
     if(a.municao<=0){jogador.arma={tipo:'punho',municao:0};
       explosaoPapel(jogador.pos.clone().add(
@@ -24583,17 +24660,35 @@ function executaMeleeJogador(origem){
       recado(L('o taco tá rachando: ','the cue is cracking: ')+a.municao+
         L(' golpes',' swings'),true);
   }else if(a.tipo==='katana'){
-    meleeJogador.cd=.42;
-    animaMao('golpe-katana',.42);vm.forte=forte;vm.lado=1;
-    ruido(.16,3400,.2,'highpass',{tom:1.2});
-    rastroMelee(direcaoOlhar(),COR.caneta);
-    iniciaGolpeJogador({lado:1,forte,fonte:'katana',contatoEm:.18,
-      alcance:2.55+extra,dano:1.25*(run.meleeDanoMult||1),arco:.42,
-      opcoes:{maxAlvos:3,danoMembro:1.5,empurrao:3.2,comboNivel}});
+    /* 0.19 repertório da katana: horizontal -> diagonal -> vertical
+       -> estocada -> corte forte que fecha o combo. Cada golpe tem
+       trajetória, ritmo, alcance e som próprios. */
+    const G=[{nome:'katana-horizontal',cd:.4,dur:.4,contato:.17,
+        alcance:2.6,dano:1.2,arco:.38,empurrao:3.0,membro:1.5,alvos:3,tom:1.15},
+      {nome:'katana-diagonal',cd:.42,dur:.44,contato:.18,
+        alcance:2.6,dano:1.3,arco:.42,empurrao:3.4,membro:1.6,alvos:3,tom:1.3},
+      {nome:'katana-vertical',cd:.46,dur:.48,contato:.2,
+        alcance:2.55,dano:1.45,arco:.5,empurrao:3.8,membro:1.75,alvos:2,tom:1.0},
+      {nome:'katana-estocada',cd:.38,dur:.38,contato:.16,
+        alcance:2.95,dano:1.35,arco:.66,empurrao:4.6,membro:1.6,alvos:1,tom:1.5},
+      {nome:'katana-forte',cd:.56,dur:.56,contato:.24,
+        alcance:2.8,dano:2.0,arco:.34,empurrao:5.6,membro:2.2,alvos:4,tom:.8}]
+      [Math.min(comboNivel,5)-1];
+    meleeJogador.cd=G.cd;
+    animaMao('golpe-katana',G.dur);vm.forte=forte;vm.lado=1;
+    vm.tipoGolpe=G.nome;
+    ruido(.16,3400,.2,'highpass',{tom:G.tom});
+    rastroMelee(direcaoOlhar(),COR.caneta,G.nome);
+    iniciaGolpeJogador({lado:1,forte,fonte:'katana',contatoEm:G.contato,
+      alcance:G.alcance+extra,dano:G.dano*(run.meleeDanoMult||1),
+      arco:G.arco,opcoes:{maxAlvos:G.alvos,danoMembro:G.membro,
+        empurrao:G.empurrao,comboNivel:forte?3:Math.min(comboNivel,2),
+        atordoamento:forte?1.2:0,desarma:forte}});
   }else{
     meleeJogador.cd=.44;
     const fonte=a.tipo==='garrafa'?'garrafa':'coronha';
     animaMao('coronha',.42);vm.forte=forte;vm.lado=1;
+    vm.tipoGolpe=forte?'coronha-forte':comboNivel===2?'coronha-lateral':'coronha';
     somSocoAr(forte);
     const danoBase=a.tipo==='minigun'?.85:a.tipo==='escopeta'?.68:a.tipo==='garrafa'?.62:.58;
     iniciaGolpeJogador({lado:1,forte,fonte,contatoEm:.18,
@@ -25096,6 +25191,15 @@ function montaApagador(){
   const ponta=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.42,10),
     matBorracha);
   ponta.rotation.x=Math.PI/2;ponta.position.x=-.33;g.add(ponta);
+  /* cantos gastos: chanfros nas arestas do corpo */
+  [[-.3,.13],[.3,.13],[-.3,-.13],[.3,-.13]].forEach(([cx,cy])=>{
+    const chanfro=new THREE.Mesh(new THREE.BoxGeometry(.14,.07,.43),
+      matBorracha);
+    chanfro.position.set(cx,cy,0);chanfro.rotation.z=Math.PI/4;g.add(chanfro);});
+  /* ponta escurecida de grafite acumulado */
+  const pontaSuja=new THREE.Mesh(new THREE.BoxGeometry(.1,.24,.4),
+    new THREE.MeshLambertMaterial({color:0xd9d2c2}));
+  pontaSuja.position.x=-.36;g.add(pontaSuja);
   const cinta=new THREE.Mesh(new THREE.BoxGeometry(.3,.29,.45),matCaneta);
   cinta.position.x=.14;cinta.castShadow=true;g.add(cinta);
   const filete=new THREE.Mesh(new THREE.BoxGeometry(.31,.07,.46),matMarca);
@@ -25327,15 +25431,22 @@ function atualizaApagamento(dt){
     if(sinal!==ap.ultimoSinal){
       ap.ultimoSinal=sinal;
       /* farelos caindo + som de borracha no papel a cada passada */
-      explosaoPapel(pos,config.qualidade===0?3:6,
+      explosaoPapel(pos,config.qualidade===0?5:10,
         Math.random()<.5?0xf2eee2:0xb9b2a2,.75);
       ruido(.15,850+Math.random()*350,.16,'bandpass');
     }
   }
   g.position.copy(pos);
-  g.scale.setScalar(escala*(pr>.9?1-(pr-.9)*3:1));
+  /* 0.19: pressão da esfregada — achata um fio no contato e inclina
+     no sentido da passada, farelos em cada inversão */
+  const pressao=pr>=.18&&pr<=.9?
+    Math.abs(Math.cos((pr-.18)/.72*ap.passos*Math.PI*2)):0;
+  g.scale.set(escala*(1+pressao*.06),
+    escala*(pr>.9?1-(pr-.9)*3:1)*(1-pressao*.13),
+    escala*(1+pressao*.04));
   g.lookAt(jogador.pos);
-  g.rotateZ(Math.sin(pr*ap.passos*Math.PI*2)*.16);
+  g.rotateZ(Math.sin(pr*ap.passos*Math.PI*2)*.22);
+  g.rotateX(Math.cos(pr*ap.passos*Math.PI*2)*.08);
   g.visible=true;
   if(pr>=1)concluiApagamento(ap);
 }
@@ -26824,6 +26935,8 @@ const estande={tipoDummy:'pistola',tempo:'normal',numeros:true,
   respawns:[],danoJanela:[],acertosAlvo:0,pontosAlvo:0,respawnAlvo:1.6,recursos:true,
   alvosMoveis:false,qtdBonecos:6,distancia:5,alvos:[],
   desafioAtivo:false,desafioT:0,desafioAcertos:0,desafioTiros:0,
+  desafioMeleeAtivo:false,desafioMeleeT:0,desafioMeleeAcertos:0,
+  rackTimers:{},ultimoGolpe:'',
   sessao:{tiros:0,acertos:0,dano:0}};
 const TIPOS_DUMMY=['pistola','corredor','escopeteiro','escudeiro',
   'granadeiro','apoio','incendiario','marreta','pistoleiro','minigun',
@@ -26844,14 +26957,26 @@ function alvoPapelEstande(x,z,distancia,principal){
     const iLinha=linhasTremendo.indexOf(linhaPlaca);
     if(iLinha>=0)linhasTremendo.splice(iLinha,1);
     linhaPlaca.position.set(0,1.45,0);grupo.add(linhaPlaca);}
+  /* 0.19 alvo caprichado: moldura de madeira, suporte traseiro,
+     anéis afastados da placa (sem textura uma em cima da outra) */
+  [[0,2.12,1.17,.09],[0,.78,1.17,.09]].forEach(([mx,my,mw,mh])=>{
+    const moldura=new THREE.Mesh(new THREE.BoxGeometry(mw,mh,.1),matMadeira);
+    moldura.position.set(mx,my,.01);grupo.add(moldura);});
+  [-.56,.56].forEach(mx=>{
+    const lateral=new THREE.Mesh(new THREE.BoxGeometry(.09,1.43,.1),matMadeira);
+    lateral.position.set(mx,1.45,.01);grupo.add(lateral);});
+  const apoio=new THREE.Mesh(new THREE.BoxGeometry(.07,1.3,.07),matMadeira);
+  apoio.position.set(0,.62,-.34);apoio.rotation.x=.5;grupo.add(apoio);
+  const base=new THREE.Mesh(new THREE.BoxGeometry(.7,.07,.5),matMadeira);
+  base.position.set(0,.035,-.1);grupo.add(base);
   [[.42,matCaneta],[.3,matMarca],[.18,matVermelho]].forEach(([r,mat])=>{
     const anel=new THREE.Mesh(new THREE.TorusGeometry(r,.035,6,24),mat);
-    anel.position.set(0,1.45,.06);grupo.add(anel);});
+    anel.position.set(0,1.45,.085);grupo.add(anel);});
   const centro=new THREE.Mesh(new THREE.CircleGeometry(.07,14),matPreto);
-  centro.position.set(0,1.45,.065);grupo.add(centro);
+  centro.position.set(0,1.45,.09);grupo.add(centro);
   [-.42,-.28,.28,.42].forEach(dx=>{
     const risco=new THREE.Mesh(new THREE.BoxGeometry(.02,.5,.012),matGrafite);
-    risco.position.set(dx,1.45,.045);risco.rotation.z=.5;grupo.add(risco);});
+    risco.position.set(dx,1.45,.055);risco.rotation.z=.5;grupo.add(risco);});
   const sombraAlvo=sombraContato(grupo,0,.02,0,1.5,1.1);
   /* decoração do alvo funde por material (poste, anéis, centro e
      riscos viram 2 malhas): mesmo desenho, fração dos draw calls.
@@ -26884,10 +27009,10 @@ function defEstande(){
       caixa(0,2,8.6,22.5,4,.5,matCinza,{colide:true});
       /* raias */
       [-7.5,-3.75,0,3.75,7.5].forEach(x=>
-        caixa(x,.012,-19,.07,.024,46,matCaneta,{contorno:false}));
+        caixa(x,.01,-19,.07,.02,46,matCaneta,{contorno:false}));
       /* marcas de distância a partir da linha de tiro (z=4) */
       [[5,-1],[10,-6],[20,-16],[40,-36]].forEach(([m,z])=>{
-        caixa(0,.012,z,15,.024,.09,matMarca,{contorno:false});
+        caixa(0,.022,z,15,.02,.09,matMarca,{contorno:false});
         cartaoLetra(m+'m',-8.6,.55,z,false,0);
         cartaoLetra(m+'m',8.6,.55,z,false,0);});
       /* alvos de papel nas raias: lista zerada a cada montagem —
@@ -26912,8 +27037,27 @@ function defEstande(){
       /* áreas de bonecos dos lados */
       cartaoLetra('bonecos',8.7,.8,1.8,true,0);
       cartaoLetra('melee',-8.7,.8,1.8,true,0);
-      caixa(8.7,.012,-6,3.6,.024,13,matMarca,{contorno:false});
-      caixa(-8.7,.012,-3,3.6,.024,8,matMarca,{contorno:false});
+      caixa(8.7,.016,-6,3.6,.02,13,matMarca,{contorno:false});
+      caixa(-8.7,.016,-3,3.6,.02,8,matMarca,{contorno:false});
+      /* 0.19 estande mais complexo: vigas, luminárias penduradas,
+         prateleiras laterais, pilha de caixas e placa de melee */
+      [-30,-18,-6,4].forEach(z=>{
+        caixa(0,3.85,z,22,.22,.3,matMadeira,{contorno:false});
+        [-6,0,6].forEach(x=>{
+          caixa(x,3.55,z,.05,.45,.05,matGrafite,{contorno:false});
+          const cupula=new THREE.Mesh(
+            new THREE.ConeGeometry(.34,.3,10,1,true),matCaneta);
+          cupula.position.set(x,3.25,z);grupoCenario.add(cupula);
+          const lampada=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),
+            matMarca);
+          lampada.position.set(x,3.16,z);grupoCenario.add(lampada);});});
+      caixa(-10.55,1.6,-12,.5,.1,9,matMadeira,{colide:true});
+      caixa(10.55,1.6,-12,.5,.1,9,matMadeira,{colide:true});
+      caixa(-9.6,.45,-30,1.5,.9,1.5,matCaixa,{colide:true,destrutivel:9999,
+        nomeCobertura:'caixa do estande'});
+      caixa(-9.6,1.25,-30,1.1,.7,1.1,matCaixa,{colide:true,destrutivel:9999,
+        nomeCobertura:'caixa do estande'});
+      cartaoLetra(L('desafio melee','melee challenge'),-8.7,1.5,-8.5,true,0);
       montaPaineisEstande();
     }};
 }
@@ -27099,6 +27243,32 @@ function atualizaEstande(dt){
     if(estande.desafioT<=0)encerraDesafioEstande();
     else if(Math.random()<dt*4)atualizaPaineisEstande();
   }
+  /* 0.19 bancada repõe: tirou/jogou a arma do rack, outra aparece
+     no lugar em ~1,2s (garrafa/granada inclusive) */
+  const rackEstande=['pistola','escopeta','submetralhadora','besta',
+    'franco','revolver','minigun','marreta','katana','taco','chamas',
+    'tinta','grampos','garrafa','granada','borracha','tinteiro'];
+  rackEstande.forEach((tipo,i)=>{
+    const slotX=-7.68+i*.96;
+    const presente=pegaveis.some(p=>p.tipo===tipo&&
+      Math.abs(p.grupo.position.x-slotX)<.5&&
+      Math.abs(p.grupo.position.z-7.55)<.6);
+    if(presente){delete estande.rackTimers[tipo];return;}
+    if(!estande.rackTimers[tipo])estande.rackTimers[tipo]=performance.now();
+    if(performance.now()-estande.rackTimers[tipo]>1200){
+      delete estande.rackTimers[tipo];
+      criaPegavel(tipo,60,new THREE.Vector3(slotX,1.12,7.55));
+    }});
+  if(estande.desafioMeleeAtivo){
+    estande.desafioMeleeT-=dt;
+    if(estande.desafioMeleeT<=0){
+      estande.desafioMeleeAtivo=false;
+      recado(L('desafio melee: ','melee challenge: ')+
+        estande.desafioMeleeAcertos+L(' golpes acertados em 30s!',
+        ' strikes landed in 30s!'),true);
+      atualizaPaineisEstande();
+    }else if(Math.random()<dt*4)atualizaPaineisEstande();
+  }
   for(let i=estande.respawns.length-1;i>=0;i--){
     const r=estande.respawns[i];r.t-=dt;
     if(r.t<=0){estande.respawns.splice(i,1);
@@ -27136,6 +27306,7 @@ const BOTOES_ESTANDE=[
   ['numeros','números/DPS','numbers/DPS'],
   ['tempo','tempo','time'],
   ['desafio','desafio 30s','30s challenge'],
+  ['desafio-melee','desafio melee','melee challenge'],
   ['respawn','respawn alvo','target respawn'],
   ['limpar','limpar corpos','clear bodies'],
   ['sair','sair','exit']];
@@ -27144,6 +27315,7 @@ function estadoBotaoEstande(acao){
   if(acao==='recursos')return estande.recursos;
   if(acao==='numeros')return estande.numeros;
   if(acao==='desafio')return estande.desafioAtivo;
+  if(acao==='desafio-melee')return estande.desafioMeleeAtivo;
   if(acao==='tempo')return estande.tempo!=='normal';
   return false;
 }
@@ -27171,9 +27343,9 @@ function montaPaineisEstande(){
       rotulo:pt,rotuloEn:en,botao,rotuloMesh:rotulo,luz});
   });
   /* área de granada/ricochete/cobertura desenhada no fundo */
-  caixa(-8.7,.012,-22,3.6,.024,10,matCaneta,{contorno:false});
+  caixa(-8.7,.016,-22,3.6,.02,10,matCaneta,{contorno:false});
   cartaoLetra(L('granada / área','grenade / area'),-8.7,.8,-18,true,0);
-  caixa(8.7,.012,-22,3.6,.024,10,matMarca,{contorno:false});
+  caixa(8.7,.016,-22,3.6,.02,10,matMarca,{contorno:false});
   cartaoLetra(L('ricochete / cobertura','ricochet / cover'),8.7,.8,-18,true,0);
   caixa(7.6,.75,-22,.35,1.5,4.2,matCinza,{colide:true});
   caixa(9.7,.75,-25,1.8,1.5,.35,matCinza,{colide:true});
@@ -27211,6 +27383,11 @@ function textoResultadosEstande(){
     texto+=' · '+L('desafio ','challenge ')+
       Math.ceil(estande.desafioT)+'s · '+estande.desafioAcertos+'/'+
       estande.desafioTiros;
+  if(estande.desafioMeleeAtivo)
+    texto+=' · melee '+Math.ceil(estande.desafioMeleeT)+'s · '+
+      estande.desafioMeleeAcertos+L(' golpes',' strikes');
+  if(estande.ultimoGolpe)
+    texto+=' · '+L('último golpe: ','last strike: ')+estande.ultimoGolpe;
   return texto;
 }
 function limpaCorposEstande(){
@@ -27264,6 +27441,15 @@ function acaoEstande(acao){
         estande.desafioAcertos=0;estande.desafioTiros=0;
         recado(L('desafio de precisão: 30s, acerta o máximo de alvos!',
           'accuracy challenge: 30s, hit as many targets as you can!'),true);}
+      break;
+    case 'desafio-melee':
+      if(estande.desafioMeleeAtivo){estande.desafioMeleeAtivo=false;
+        recado(L('desafio melee encerrado: ','melee challenge ended: ')+
+          estande.desafioMeleeAcertos+L(' golpes.',' strikes.'),true);}
+      else{estande.desafioMeleeAtivo=true;estande.desafioMeleeT=30;
+        estande.desafioMeleeAcertos=0;
+        recado(L('desafio melee: 30s acertando golpes nos bonecos!',
+          'melee challenge: 30s landing strikes on the dummies!'),true);}
       break;
     case 'respawn':{
       estande.respawnAlvo=estande.respawnAlvo<1?1.6:
