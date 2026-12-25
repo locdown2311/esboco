@@ -2,9 +2,9 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.16** (exibida no menu principal do jogo).
+Versão atual: **0.17** (exibida no menu principal do jogo).
 
-## 0.16
+## 0.17
 
 - Proporção e braços naturais (prints do Matheus + esboços aprovados): escala proporcional real das 16 armas (pistola pequena, revólver maior, SMG média, escopeta/franco longos, besta média-larga, minigun pesada abaixo do centro, katana/marreta/taco com comprimento de verdade — katana com lâmina diagonal legível e duas mãos espaçadas), mesmo fator de tamanho na mão, no chão e na prateleira/folha de armas.
 - Braços sem cruzar e sem cotovelo quebrando: cotovelos fora da tela, direita vindo de baixo-direita no cabo/gatilho, esquerda à frente no guarda-mão/pump vindo de baixo-esquerda; segmento ombro→cotovelo não desenha com arma na mão.
