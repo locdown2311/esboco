@@ -2,7 +2,20 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.18** (exibida no menu principal do jogo).
+Versão atual: **0.19** (exibida no menu principal do jogo).
+
+## 0.19
+
+Mega pacote do playtest do Matheus: katana com repertório de 5 golpes
+(horizontal, diagonal, vertical, estocada e corte forte) e contorno limpo;
+marreta, taco de sinuca e demais melee reformuladas com movimentos, combo
+e posição próprios; rastro de tinta por golpe, hit-stop e som por golpe;
+flash amarelo exatamente na boca real do cano em todas as armas; mão no
+lugar certo (minigun nas alças, doze no pump); borracha escolar com
+modelagem e esfregada melhores; estande sem textura sobreposta, alvos com
+moldura/suporte, mais complexo (vigas, luminárias, prateleiras), bancada
+que repõe a arma retirada, garrafa/granada infinitas no estande e desafio
+melee de 30s com painel de dano/golpe.
 
 ## 0.18
 
