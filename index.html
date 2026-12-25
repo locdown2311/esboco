@@ -7477,7 +7477,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.13';
+const VERSAO_JOGO='0.14';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -16041,45 +16041,45 @@ function modeloArmaProcedural(tipo,dados){
    Fallback procedural imediato para 'desenhada', 'borracha' ou se os
    dados nao tiverem sido carregados (ex.: harness de testes em Node). */
 const MESHY_POSE_GERAL={
-  pistola:         {s:.70,x:.25,y:-.18,z:-1.06,ry:.20,rx:.03,rz:-.02,
+  pistola:         {s:0.63,x:0.21,y:-0.19,z:-1.13,ry:0.08,rx:.03,rz:-.02,
     pegada:[0,-.189,-.08],gatilho:[0,-.065,.065],raioPegada:.036},
-  revolver:        {s:.66,x:.25,y:-.18,z:-1.08,ry:.20,rx:.03,rz:-.02,
+  revolver:        {s:0.59,x:0.21,y:-0.19,z:-1.15,ry:0.08,rx:.03,rz:-.02,
     pegada:[0,-.138,-.042],gatilho:[0,-.065,.01],raioPegada:.035},
-  escopeta:        {s:.56,x:.21,y:-.20,z:-1.10,ry:.17,rx:.03,rz:-.02,
+  escopeta:        {s:0.50,x:0.17,y:-0.21,z:-1.17,ry:0.06,rx:.03,rz:-.02,
     pegada:[0,-.105,-.244],gatilho:[0,-.065,-.05],raioPegada:.028,
     mao2:[0,-.02,.5],apoio:'horizontal'},
-  submetralhadora: {s:.64,x:.22,y:-.19,z:-1.06,ry:.18,rx:.03,rz:-.02,
+  submetralhadora: {s:0.58,x:0.18,y:-0.20,z:-1.13,ry:0.07,rx:.03,rz:-.02,
     pegada:[0,-.11,-.017],gatilho:[0,-.055,.065],mao2:[0,-.01,.335],
     raioPegada:.033},
-  besta:           {s:.56,x:.19,y:-.17,z:-1.16,ry:.14,rx:.02,rz:-.01,
+  besta:           {s:0.50,x:0.15,y:-0.18,z:-1.23,ry:0.05,rx:.02,rz:-.01,
     pegada:[0,-.128,-.002],gatilho:[0,-.075,.09],mao2:[0,-.03,.25],
     apoio:'horizontal',raioPegada:.03},
-  franco:          {s:.47,x:.21,y:-.20,z:-1.16,ry:.16,rx:.02,rz:-.01,
+  franco:          {s:0.42,x:0.17,y:-0.21,z:-1.23,ry:0.06,rx:.02,rz:-.01,
     pegada:[0,-.138,-.027],gatilho:[0,-.065,.07],raioPegada:.022,
     mao2:[0,-.03,.4],apoio:'horizontal'},
-  minigun:         {s:.50,x:.21,y:-.23,z:-1.16,ry:.17,rx:.02,rz:-.01,
+  minigun:         {s:0.45,x:0.17,y:-0.24,z:-1.23,ry:0.06,rx:.02,rz:-.01,
     pegada:[0,-.14,-.04],gatilho:[0,-.03,.05],raioPegada:.029,
     mao2:[0,.19,.36],apoio:'alca'},
-  marreta:         {s:.46,x:.21,y:-.20,z:-1.12,ry:.14,rx:-.18,rz:-.18,
+  marreta:         {s:0.41,x:0.17,y:-0.21,z:-1.19,ry:0.05,rx:-.18,rz:-.18,
     pegada:[0,0,-.14],mao2:[0,0,.30],cabo:true,raioPegada:.034},
-  taco:            {s:.38,x:.21,y:-.20,z:-1.12,ry:.12,rx:-.20,rz:-.20,
+  taco:            {s:0.34,x:0.17,y:-0.21,z:-1.19,ry:0.05,rx:-.20,rz:-.20,
     pegada:[0,0,-.12],mao2:[0,0,.20],cabo:true,raioPegada:.03},
-  chamas:          {s:.52,x:.22,y:-.19,z:-1.10,ry:.18,rx:.03,rz:-.02,
+  chamas:          {s:0.47,x:0.18,y:-0.20,z:-1.17,ry:0.07,rx:.03,rz:-.02,
     pegada:[0,-.207,-.022],gatilho:[0,-.11,.07],mao2:[0,-.06,.53],
     raioPegada:.027},
-  tinta:           {s:.57,x:.22,y:-.18,z:-1.08,ry:.18,rx:.03,rz:-.02,
+  tinta:           {s:0.51,x:0.18,y:-0.19,z:-1.15,ry:0.07,rx:.03,rz:-.02,
     pegada:[0,-.148,-.026],gatilho:[0,-.11,.045],mao2:[0,-.05,.3],
     raioPegada:.028},
-  grampos:         {s:.52,x:.21,y:-.22,z:-1.10,ry:.18,rx:.03,rz:-.02,
+  grampos:         {s:0.47,x:0.17,y:-0.23,z:-1.17,ry:0.07,rx:.03,rz:-.02,
     pegada:[0,-.262,-.01],gatilho:[0,-.15,.13],mao2:[0,-.18,.38],
     raioPegada:.033},
-  katana:          {s:.50,x:.17,y:-.21,z:-1.12,ry:.30,rx:-.38,rz:-.42,
+  katana:          {s:0.45,x:0.14,y:-0.22,z:-1.19,ry:0.11,rx:-.38,rz:-.42,
     pegada:[0,0,-.15],mao2:[0,0,-.28],cabo:true,raioPegada:.028},
-  garrafa:         {s:.58,x:.23,y:-.21,z:-1.02,ry:.22,rx:.26,rz:-.22,
+  garrafa:         {s:0.52,x:0.20,y:-0.22,z:-1.09,ry:0.08,rx:.26,rz:-.22,
     pegada:[0,-.04,0],raioPegada:.055},
-  granada:         {s:.54,x:.23,y:-.20,z:-1.0,ry:.20,rx:.08,rz:-.12,
+  granada:         {s:0.49,x:0.20,y:-0.21,z:-1.07,ry:0.08,rx:.08,rz:-.12,
     pegada:[0,-.03,0],raioPegada:.07},
-  tinteiro:        {s:.54,x:.23,y:-.21,z:-1.02,ry:.22,rx:.06,rz:-.04,
+  tinteiro:        {s:0.49,x:0.20,y:-0.22,z:-1.09,ry:0.08,rx:.06,rz:-.04,
     pegada:[0,-.05,0],raioPegada:.075}};
 
 const _meshyCacheGeo=new Map(),_meshyCacheMat=new Map(),_meshyCacheTex=new Map(),
@@ -16554,14 +16554,15 @@ function criaMaoPegadaVm(lado,escala,opcoes){
      inteiro com pontas do outro lado, polegar na lateral apontando
      pra frente. Nada de dedo fino torto nem polegar solto. */
   const raio=opcoes.raio||.036;
-  dorsoVm(g,lado,V3(lado*(raio*.55),-.002,raio+.035),[.052,.098,.05],
+  g.userData.socketPalma=V3(0,0,0); /* socket: centro da palma = pivo da pegada (prancha 4) */
+  dorsoVm(g,lado,V3(lado*(raio*.55),-.002,raio+.032),[.046,.088,.044],
     [0,lado*-.18,lado*-.06]);
   g.add(esferaVm(lado*raio*.3,-.062,raio+.03,.042,.046,.04,matPeleVm));
   g.add(esferaVm(lado*raio*.12,-.09,raio+.036,.036,.036,.034,matPeleSombraVm));
   const niveis=opcoes.gatilho?[.06,.024,-.012,-.048]:[.057,.021,-.015,-.051];
   const dedosParaEnrolar=opcoes.gatilho?niveis.slice(1):niveis;
   dedosParaEnrolar.forEach((y,i)=>{
-    const r=.0215-i*.0012;
+    const r=.0195-i*.0011;
     g.add(juntaVm(lado*(raio+r*.5),y,raio*.55,r*1.18));
     dedoVm(g,[
       V3(lado*(raio+r*.45),y,raio*.6),
@@ -16576,7 +16577,7 @@ function criaMaoPegadaVm(lado,escala,opcoes){
   dedoVm(g,[
     V3(lado*(raio*.7),-.06,raio+.02),
     V3(lado*(raio+.026),-.012,raio*.35),
-    V3(lado*(raio+.03),.04,-raio*.75)],.0205,
+    V3(lado*(raio+.03),.04,-raio*.75)],.0185,
     {normalUnha:V3(lado*.75,.5,-.3)});
   if(opcoes.cabo)
     antebracoVm(g,lado,V3(lado*.04,-.1,-.01),opcoes.apoio,
@@ -16891,7 +16892,7 @@ function montaViewmodel3d(chave){
     return p.add(suporte.position);
   };
   /* mão proporcional à arma: nunca maior que a empunhadura pede */
-  const escalaMao=Math.min(.72,Math.max(.58,.54+pose.s*.24));
+  const escalaMao=Math.min(.64,Math.max(.52,.48+pose.s*.22));
   const raioMao=(pose.raioPegada||.034)/escalaMao;
   const maoDir=criaMaoPegadaVm(1,escalaMao,{
     gatilho:!!pose.gatilho,raio:raioMao,cabo:!!pose.cabo});
@@ -17004,7 +17005,7 @@ function desenhaViewmodel3d(anim){
   /* saque por tempo real, não por frame: igual em 30/60/144Hz */
   const agoraVm=performance.now();
   const dtVmSaque=Math.min(.05,(agoraVm-ultimoVmMs)/1000||.016);
-  vmSaqueT=Math.min(1,vmSaqueT+dtVmSaque*2.7*perfilAnim.saque);
+  vmSaqueT=Math.min(1,vmSaqueT+dtVmSaque*3.6*perfilAnim.saque);
   const saque=1-Math.pow(1-vmSaqueT,3);
   /* guardar/sacar + recarregar/arremessar/coronhada por peso da arma;
      mirar: com o tempo quase parado a arma assenta rumo à mira */
@@ -17020,9 +17021,9 @@ function desenhaViewmodel3d(anim){
         me.position.set(mb.x*(1-curvaAnim*.35),
           mb.y-curvaAnim*.17,mb.z+curvaAnim*.1);
       }
-      animY=-.055*curvaAnim*perfilAnim.recarga;
+      animY=-.035*curvaAnim*perfilAnim.recarga;
       animX=-.02*curvaAnim*perfilAnim.recarga;
-      animRotZ=.16*curvaAnim*perfilAnim.recarga;
+      animRotZ=.10*curvaAnim*perfilAnim.recarga;
       animRotX=.1*curvaAnim*perfilAnim.recarga;
     }else if(vm.acao==='arremessar'){
       animX=-.09*curvaAnim*perfilAnim.arremesso;
@@ -24796,12 +24797,21 @@ function acaoJogador(){
   if(typeof telemetria!=='undefined'){telemetria.tiros++;
     teleSoma(telemetria.armas,a.tipo);salvaTelemetria();}
   registraTiroEstande();
-  const dir=direcaoOlhar(),dirMira=direcaoAssistida(dir),
+  const dir=direcaoOlhar(),
     origem=jogador.pos.clone().addScaledVector(dir,.4);
   origem.y-=.08;
+  /* 0.14 eficacia: a bala nasce na boca do cano e CONVERGE pro centro
+     da cruz (alvo a 30m na direcao do olhar) — sem desvio lateral
+     escondido nem tiro paralelo abaixo da mira. Mirar/parado fecha a
+     dispersao; andar abre um fio. */
+  const alvoCruz=jogador.pos.clone().addScaledVector(dir,30);
+  const dirMira=alvoCruz.clone().sub(origem).normalize();
+  const velJogTiro=jogador.vel?Math.hypot(jogador.vel.x,jogador.vel.z):0;
+  const fatorDispersao=(fontesTiroSegurado.size?.55:1)*
+    (velJogTiro<.4?.6:velJogTiro<3?1:1.35);
   if(a.tipo==='submetralhadora'){
     somSMG();recuo=.48;tempoSemSMG=0;
-    const dispersao=(.010+Math.min(.065,rajadaSMG*.0055))*
+    const dispersao=(.010+Math.min(.065,rajadaSMG*.0055))*fatorDispersao*
       (equipadoHoras('variante')==='smg-estavel'?.45:1);
     rajadaSMG=Math.min(16,rajadaSMG+1);
     const d=dirMira.clone();
@@ -24812,7 +24822,7 @@ function acaoJogador(){
     jogador.yaw+=rand(-.004,.004)*Math.min(1,rajadaSMG/8);
   }else if(a.tipo==='tinta'){ruido(.16,700,.3);
     for(let i=0;i<5;i++){
-      const d=dir.clone();
+      const d=dirMira.clone();
       d.x+=rand(-.09,.09);d.y+=rand(-.06,.06);d.z+=rand(-.09,.09);
       dispara(origem.clone(),d.normalize(),26,true,{dano:1,fonte:'tinta',danoMembro:.9});}
     a.municao=Math.max(0,a.municao-2);
@@ -24821,7 +24831,7 @@ function acaoJogador(){
     calorMinigun=Math.min(1,calorMinigun+.019);
     if(calorMinigun>=1){travaMinigun=1.6;
       recado(L('a minigun superaqueceu!','the minigun overheated!'),true);ruido(.3,700,.3,'lowpass');}
-    const dispersao=.018+Math.min(.052,rajadaSMG*.0036);
+    const dispersao=(.018+Math.min(.052,rajadaSMG*.0036))*fatorDispersao;
     rajadaSMG=Math.min(22,rajadaSMG+1);
     const d=dirMira.clone();
     d.x+=rand(-dispersao,dispersao);d.y+=rand(-dispersao,dispersao)*.75;
@@ -24867,8 +24877,8 @@ function acaoJogador(){
         {dano:s.dano,perfura:s.perfura,fonte:'desenhada',danoMembro:s.dano});}
   }else if(a.tipo==='escopeta'){somEscopeta();
     const curta=equipadoHoras('variante')==='escopeta-curta';
-    for(let i=0;i<(curta?8:6);i++){const d=dir.clone();
-      const espalha=curta?.098:.064;
+    for(let i=0;i<(curta?8:6);i++){const d=dirMira.clone();
+      const espalha=(curta?.098:.064)*fatorDispersao;
       d.x+=rand(-espalha,espalha);d.y+=rand(-espalha*.72,espalha*.72);
       d.z+=rand(-espalha,espalha);
       dispara(origem,d.normalize(),48,true,{fonte:'escopeta',danoMembro:.85});}
@@ -32595,7 +32605,7 @@ function laco(agora){
   if(Math.abs(fovAlvo-fovAtual)>.02){
     fovAtual+=(fovAlvo-fovAtual)*Math.min(1,dt*10);
     camera.fov=fovAtual;camera.updateProjectionMatrix();}
-  recuo=Math.max(0,recuo-dt*7);
+  recuo=Math.max(0,recuo-dt*(jogador.arma.tipo==='franco'||jogador.arma.tipo==='escopeta'?4.5:jogador.arma.tipo==='submetralhadora'||jogador.arma.tipo==='minigun'?11:8)); /* 0.14: recuperacao por arma */
   swayX*=Math.pow(.001,dt);swayY*=Math.pow(.001,dt);
   /* curva da acao atual do viewmodel */
   vm.t=Math.min(1,vm.t+dt/Math.max(vm.dur,.05));
