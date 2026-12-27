@@ -2,7 +2,38 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.23.1** (exibida no menu principal do jogo).
+Versão atual: **0.23.2** (exibida no menu principal do jogo).
+
+## 0.23.2 (polimento visual de interfaces e HUD)
+
+Pacote **somente visual/UI** sobre a 0.23.1 (revisão de telas que ainda
+não tinham sido fotografadas com HUD e painéis de menu abertos):
+- **Sobreposições no canto superior esquerdo eliminadas**:
+  - No infinito frenético o chip da palavra guardada (`↑ PULA [Y]`) cobria
+    a última linha do cartão de objetivo (`_topo` ficava preso no fallback
+    `150px` quando o cartão ainda não tinha altura medida). Agora mede
+    `getBoundingClientRect().bottom` real sempre que o cartão está visível.
+  - Nova `sincronizaColunaTopo()` (8x/s, só escreve estilo quando muda, e
+    chamada imediatamente dentro de `recado()`) empilha `#objetivo/#tempo`
+    → `#palavra-chip` → `#anotacao` (tutorial) → `#recado` sem nunca
+    sobrepor, com folga que cobre até o bounding box da rotação dos
+    cartões (`rotate`). Antes o cartão de tutorial cobria o recado azul
+    do céu ("papel molhado: escorregadio...") nas Folhas Arrancadas.
+    Validado por teste automatizado em 5 cenários (fases 1, 2, 17,
+    infinito frenético e folha 1) com palavra guardada, tutorial e recado
+    simultâneos: **0 sobreposições e 0 erros de JS**.
+- **Caderno de horas — barras de progresso dos contratos desalinhadas**:
+  em "contratos mais perto" (e demais abas), o texto fluía antes da barra,
+  então uma coluna com texto mais curto deixava a barra ~24px mais acima
+  que a vizinha (confirmado por medição no DOM). Resolvido com CSS puro
+  (`.horas-linha:has(.horas-barra)` com `position:relative` e a barra
+  ancorada em `bottom` do cartão), preservando o fluxo natural do texto.
+- **Placar do estande/treino/chefão/infinito**: agora aparece numa linha
+  própria abaixo da barra de tinteiro (`display:block;white-space:nowrap`),
+  sem quebrar `0` e `pts` e sem deixar `·` órfão no fim da linha.
+- **Cartões do mapa de páginas**: `line-height` e margem do texto interno
+  ajustados para títulos quebrados ("7. o estacionamento") não encostarem
+  na descrição.
 
 ## 0.23.1
 

@@ -653,8 +653,8 @@
     background:#fff;border:2px solid #222;padding:5px 10px;min-width:150px;
     flex:1 1 150px;transform:rotate(-.4deg)}
   .pagina-btn:hover{background:#222;color:#f7f4ec}
-  .pagina-btn b{font-size:20px;display:block;line-height:1.05}
-  .pagina-btn span{font-size:16px;opacity:.85;display:block;line-height:1.1}
+  .pagina-btn b{font-size:20px;display:block;line-height:1.16}
+  .pagina-btn span{font-size:16px;opacity:.85;display:block;line-height:1.16;margin-top:2px}
   .pagina-btn .nota{color:#c8101e;font-weight:700;opacity:1}
   .pagina-btn.feita{border-color:#c8101e}
   #menu-paginas{display:none}
@@ -778,6 +778,8 @@
   .horas-barra i{display:block;height:100%;background:#c8101e}
   .horas-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 18px}
   .horas-linha{font-size:19px;line-height:1.15;border-bottom:2px dashed rgba(34,34,34,.25);padding:4px 0}
+  .horas-linha:has(.horas-barra){position:relative;padding-bottom:24px}
+  .horas-linha .horas-barra{position:absolute;left:0;right:0;bottom:4px;margin:0}
   .horas-linha b{color:#c8101e}
   .horas-aviso{background:rgba(200,16,30,.1);border:2px solid #c8101e;padding:7px 12px}
   .horas-campo{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:8px 0}
@@ -7508,7 +7510,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.23.1';
+const VERSAO_JOGO='0.23.2';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -14024,6 +14026,7 @@ function recado(texto,destaque,classe){
   const perigo=classe&&classe.indexOf('perigo')>=0;
   r.className=(perigo?'perigo':destaque?'azul':'')+(classe?' '+classe:'');
   r.style.opacity=1;
+  if(typeof sincronizaColunaTopo==='function')sincronizaColunaTopo();
   clearTimeout(recado._t);
   recado._t=setTimeout(()=>r.style.opacity=0,
     classe&&classe.indexOf('dica')>=0?2400:1600);
@@ -15123,22 +15126,22 @@ function atualizaHud(){
       Math.max(0,Math.ceil(miniAtual.vida))+'/'+miniAtual.vidaMax+'</span>'
     :null;
   const linhaChefao=modoEstande
-    ?'<span class="azul">◎ '+L('alvos ','targets ')+estande.acertosAlvo+
+    ?'<span class="azul" style="display:block;white-space:nowrap;margin:3px 0">◎ '+L('alvos ','targets ')+estande.acertosAlvo+
       ' · '+estande.pontosAlvo+L(' pts · DPS ',' pts · DPS ')+
       dpsEstande().toFixed(1)+'</span>'
     :modoTreino
-    ?'<span class="azul">treino · '+Math.ceil(treinoTimer)+'s · acertos '+treinoAcertos+'</span>'
+    ?'<span class="azul" style="display:block;white-space:nowrap;margin:3px 0">treino · '+Math.ceil(treinoTimer)+'s · acertos '+treinoAcertos+'</span>'
     :infinitoFrenetico&&inf
-    ?'<span class="azul">∞ '+L('onda','wave')+' '+ondaInfinita+
+    ?'<span class="azul" style="display:block;white-space:nowrap;margin:3px 0">∞ '+L('onda','wave')+' '+ondaInfinita+
       (innerWidth<760?'':' · '+tempoFase.toFixed(0)+'s')+
       ' · '+mortes+' '+L('apagados','erased')+'</span>'
     :modoInfinito
-    ?'<span class="azul">folha infinita · onda '+ondaInfinita+
+    ?'<span class="azul" style="display:block;white-space:nowrap;margin:3px 0">folha infinita · onda '+ondaInfinita+
       ' · apagados '+mortes+'</span>'
     :chefao&&chefao.vivo
-    ?'<span class="vermelho">'+L('tinta da mão','hand ink')+' '+
+    ?'<span class="vermelho" style="display:block;white-space:nowrap;margin:3px 0">'+L('tinta da mão','hand ink')+' '+
       Math.max(0,Math.ceil(chefao.hp))+'/'+chefao.hpMax+'</span>'
-    :linhaMini||''; /* contador de rabiscos mora só no objetivo */
+    :linhaMini?linhaMini.replace('class="vermelho"','class="vermelho" style="display:block;white-space:nowrap;margin:3px 0"'):''; /* contador de rabiscos mora só no objetivo */
   const munBaixa=a.municao<=1&&!['punho','katana','garrafa','granada','chamas','taco'].includes(a.tipo);
   const cap=capacidadeTinteiro(),pct=clamp(tinteiro.atual/cap,0,1);
   const medidor='<span class="barra-tinta"><i style="width:'+
@@ -15198,7 +15201,7 @@ function atualizaHud(){
       :escapaHtml(nome)+mun)+
     (dashCd>0?' · <span style="opacity:.65">dash '+
       dashCd.toFixed(1).replace('.',',')+'s</span>':'')+
-    '<br>'+linhaTinta+(linhaChefao?' · '+linhaChefao:'')+
+    '<br>'+linhaTinta+(linhaChefao?linhaChefao:'')+
     '<br><span style="opacity:.88">'+acoesTinta+'</span>'+
     (combo>=2&&comboTimer>0?'<br><span class="marca">combo ×'+combo+
       (infinitoFrenetico&&inf?' · '+L('estilo','style')+' '+
@@ -19383,6 +19386,38 @@ function fracaoObjetivo(){
     return totalInimigos>0?clamp(mortes/totalInimigos,0,1):0;
   return clamp(e.progresso/Math.max(1,e.alvo),0,1);
 }
+/* 0.23.2: impede sobreposicao de cartoes do topo (anotacao de tutorial
+   passava por cima do recado azul do ceu; chip sob objetivo etc.).
+   Só escreve style.top quando muda, no maximo 8x por segundo. */
+function sincronizaColunaTopo(){
+  if(estado!=='jogando')return;
+  const obj=$('objetivo'),chip=$('palavra-chip'),an=$('anotacao'),rc=$('recado');
+  let y=12;
+  if(obj&&getComputedStyle(obj).display!=='none'){
+    const r=obj.getBoundingClientRect();if(r.height>0)y=Math.max(y,r.bottom);
+  }
+  const tempo=$('tempo');
+  if(tempo&&getComputedStyle(tempo).display!=='none'){
+    const r=tempo.getBoundingClientRect();if(r.height>0)y=Math.max(y,r.bottom);
+  }
+  y+=14;
+  if(chip&&chip.style.display!=='none'&&chip.textContent.trim()){
+    const h=chip.offsetHeight||30;
+    const want=Math.round(y)+'px';
+    if(chip.style.top!==want)chip.style.top=want;
+    y+=h+16;
+  }
+  if(an&&an.textContent.trim()&&an.style.display!=='none'&&+(an.style.opacity||1)>.05){
+    const h=an.offsetHeight||34;
+    const want=Math.round(y)+'px';
+    if(an.style.top!==want)an.style.top=want;
+    y+=h+22;
+  }
+  if(rc&&rc.textContent.trim()&&+(rc.style.opacity||0)>.05){
+    const want=Math.round(y)+'px';
+    if(rc.style.top!==want)rc.style.top=want;
+  }else if(rc&&rc.style.top){rc.style.top='';}
+}
 function atualizaCartaoObjetivo(){
   const el=$('objetivo');if(!el)return;
   let htmlObjetivo='';
@@ -19442,11 +19477,13 @@ function atualizaCartaoObjetivo(){
     if(htmlObjetivo)el.innerHTML=htmlObjetivo;}
   const chip=$('palavra-chip');
   if(chip){
-    /* offsetHeight força reflow: só mede quando o cartão mudou */
-    if(mudouObjetivo&&el.style.display!=='none'&&el.offsetHeight>0)
-      atualizaCartaoObjetivo._topo=(el.offsetHeight+40)+'px';
-    else if(atualizaCartaoObjetivo._topo===undefined)
-      atualizaCartaoObjetivo._topo='150px';
+    /* 0.23.2: mede sempre a posicao real do fundo do objetivo (antes
+       so media quando o texto mudava ou se nao estivesse display:none,
+       ficando preso no fallback 150px e cobrindo o cartao no infinito) */
+    const rectObj=(el.style.display!=='none')?
+      el.getBoundingClientRect():null;
+    const topoPx=rectObj&&rectObj.height>0?Math.ceil(rectObj.bottom+14):150;
+    atualizaCartaoObjetivo._topo=topoPx+'px';
     if(chip.style.top!==atualizaCartaoObjetivo._topo)
       chip.style.top=atualizaCartaoObjetivo._topo;
     let textoChip='';
@@ -33079,6 +33116,8 @@ function laco(agora){
     }
   }
   atualizaContagem(dt);atualizaEstande(dt);
+  sincronizaColunaTopo._t=(sincronizaColunaTopo._t||0)-dt;
+  if(sincronizaColunaTopo._t<=0){sincronizaColunaTopo._t=.12;sincronizaColunaTopo();}
   if(estado==='jogando'&&!contagem.ativa){tempoFase+=dt;tempoTotal+=dt;
     if(run.regenTinta>0){
       const movMult=escalaTempo>.35?1:.4;
