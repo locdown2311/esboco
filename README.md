@@ -2,7 +2,134 @@
 
 FPS estilo SUPERHOT desenhado à mão. O tempo só anda quando você se mexe.
 
-Versão atual: **0.23.2** (exibida no menu principal do jogo).
+Versão atual: **0.24** (exibida no menu principal do jogo).
+
+## 0.24 (correções de mecânica e gameplay — pacote mecânico)
+
+Revisão mecânica dedicada depois do pacote visual (0.23.2, PR #30).
+Cada item abaixo foi confirmado por leitura de código **e testado em
+runtime** (navegador real e/ou harness Node). Suíte Node: **104/104**.
+
+### Perigos que mediam a altura da CÂMERA (`jogador.pos.y`) como pés
+`jogador.pos.y` é o olho (`~1,66 m` de pé, `~1,0 m` agachado); perigos
+comparavam esse valor com limiares de chão, invertendo regras inteiras:
+- **Poça ácida da pág. 13** (`pos.y < 0,18`): nunca acertava o jogador
+  (código morto de perigo). Agora usa `pesJogador()` — jogador de pé na
+  poça toma dano/morre (verificado em runtime: `estado = 'morto'`).
+- **Caneta gigante da pág. 15** (`pos.y < 1,3`): **só matava quem agachava**
+  e quem ficava de pé era imune! Agora usa `pesJogador() < .95` (pega de pé
+  e agachado; pular por cima da ponta continua salvando).
+- **Régua e Dedo da Mão (pág. 20)** (`pos.y < 1,5` e `< 1,6`): não atingiam
+  quem estava de pé. Agora medem `pesJogador()` (régua `< 1,15`, dá pra
+  pular; dedo `< .95` esmaga no chão).
+
+### Torretas do Engenheiro vulneráveis como promete a dica do jogo
+A dica oficial dizia *"quebra com tiro, melee ou borracha"*, mas:
+- **Tiros comuns não tiravam vida**: o colisor sólido do caixote (0,95 m)
+  ganhava a ordenação de impacto como `'parede'` (não-destrutível) e a
+  bala morria antes do centro da torreta. Agora impacto nesse colisor
+  vira hit de `tipo:'torreta'` no ponto de entrada (testado: `3 → 2` de
+  vida).
+- **Borracha (`F`) e granada de borracha não atingiam torretas**: a
+  borracha agora mira torretas visíveis (ignorando o próprio colisor no
+  `temVisaoExcluindo`) e as apaga via animação de esfregada; a granada
+  desmonta torretas a `<3,4 m` também com `temVisaoExcluindo` (ambos
+  verificados em runtime).
+- **Multi-hit de perfuração/ricochete**: a mesma bala perfurante acertava
+  a torreta várias vezes (teste anterior: vida `3 → 0` num tiro só).
+  Corrigido com `b.acertou` e `b.ignoraColisor` no caixote perfurado —
+  agora 1 tiro perfurante tira exatamente 1 ponto de vida.
+- **Melee através de parede**: golpe em torreta exige linha livre curta.
+
+### Tinta, borracha e munição
+- **Lança-tinta (`tinta`) gastava 3 de munição por tiro** (o decremento
+  padrão `a.municao--` mais `a.municao-2` no ramo dela): a receita de +8
+  rendia só 2,67 tiros. Corrigido para **1 munição por disparo** (como as
+  outras armas de fogo; testado `8 → 7`).
+- **Exploit de tinta infinita com `borracha-rosa`**: os 10 de tinta eram
+  ganhos no **início** da esfregada; ao cancelar cedo com reembolso de
+  carga, a tinta ficava. Repetível até encher o tinteiro. Agora o bônus só
+  paga em `concluiApagamento` de alvo real apagado (verificado: cancelar
+  mantém tinta em `40` e devolve a carga `0 → 1`).
+- **Borracha em balas cancelada deixava balas lentas para sempre de
+  graça** (`b.vel` era multiplicado por amortecimento e não era
+  restaurado no cancelamento). Velocidades originais são guardadas e
+  restauradas quando o cancelamento devolve a carga.
+
+### Grampos (`fixado`) com piso de tempo real
+Grampos usavam só `dtg` (tempo de mundo): com o jogador parado
+(`escalaTempo = 0,045`), um grampo de 2,3 s durava **~51 segundos reais**
+e ainda **pausava o `atordoado`**, que só corria depois de soltar (stunlock
+quase permanente gratuito). Agora usam `Math.max(dtg, dt*.6)` e também
+deixam o `atordoado` correr — solta em poucos segundos reais (testado em
+runtime e na suíte Node com ~5,6 s de relógio).
+
+### Objetivos, chefes e progressão
+- **Parede do V (V)**: nascia com as pontas (2,65 m de largura) atravessando
+  móveis/paredes laterais porque só o centro era checado. Agora valida as
+  pontas e o segmento completo contra colisores, e checa distância dos
+  inimigos ao eixo inteiro da parede.
+- **Dobra (T)**: teleportava mantendo a altura antiga (flutuava 2–3 m no
+  ar se viesse de pulo/mezanino) e podia cair dentro do corpo de um
+  inimigo. Agora assenta em `ALTURA_OLHOS + alturaSuperficie(destino)` e
+  empurra inimigos a `<1,25 m` para fora do ponto de chegada.
+- **Dash durante a contagem inicial**: os 3 gatilhos (teclado, toque e
+  gamepad) não checavam `contagemAtiva()` — gastavam cooldown de 1,6 s e
+  davam som sem sair do lugar (o `laco` zerava `dashTempo`). Adicionado
+  `!contagemAtiva()`.
+- **`proteger` pág. 6 (bar): atiradores nunca atiravam no tinteiro** — a
+  mira no centro do tinteiro batia no próprio colisor cilíndrico dele em
+  `temVisao`. Corrigido com `temVisaoExcluindo(..., e.tinteiroRefs.colisor)`
+  (ramo de tiro a distância passa a funcionar, como na pág. 16).
+- **Canais dos chefes de capítulo sem `setTimeout` de tempo real**:
+  Revisora/Grafiteiro/Rival usavam `setTimeout` de parede (às vezes dois
+  timers por canal!), que **dava dano no tinteiro com o jogo pausado**,
+  durante CONGELA e mesmo com o chefe atordoado, e sobreviviam a restart.
+  Substituídos por contagem em `dtg` dentro de `atualizaChefeNovo`: pausa
+  e CONGELA congelam o canal, **atordoar cancela o canal na hora** (testado
+  em runtime: HP do tinteiro `3 → 3` na pausa e no stun, `canal === 0`).
+  Revisora também ganhou steering contínuo até o tinteiro (antes um
+  impulso a cada 4,4 s que o lerp dissolvia).
+- **TDZ `ReferenceError` (`pos`) no chefe pág. 20**: `escolheAtaque()`
+  usava `pos` em `somTelegrafoEspecial('chefao-borracha', pos)` dentro do
+  ramo `amassar` (`hp <= 3`) antes de `const pos = ...` declarado mais
+  abaixo — lançava `ReferenceError` e abortava o restante do frame (bala,
+  câmera e renderização) no clímax da luta. Declarado `pos` no topo
+  (verificado em runtime: entra em `'amassarTelegrafo'` com `0` erros).
+- **Boss Rush — retry da etapa Encadernador**: a condição em `reinicia`
+  exigia `bossRushEtapa === 0` para `encadernadorRush` (etapa `4`), então
+  morrer/reiniciar remontava a **página 19 inteira** (ondas completas + 7
+  rabiscos). `voltaDaMorte` agora roteia Boss Rush por
+  `iniciaBossRush(bossRushEtapa)` e a condição de `reinicia` usa
+  `ETAPAS_BOSS_RUSH[bossRushEtapa].encadernador` (testado em runtime:
+  volta só o Encadernador na etapa 4).
+- **HUD e barra de `sobreviver` (págs. 5 e 13)**: a barra começava em
+  **45% preenchida** (dividia por `e.def.tempo` em vez de `e.alvo`) e o
+  contador mostrava `28s` ao lado do texto `"sobrevive ... por 50s"`.
+  Barra agora começa em **0%** e o HUD exibe o tempo nominal restante
+  (começa em `50s`/`45s` e conta para baixo, mantendo o ritmo de tempo de
+  mundo do SUPERHOT).
+- **Conquistas que não batiam com o texto**:
+  - `'assinatura'` ("apaga a turma antes de a caneta terminar a assinatura")
+    era **impossível de obter** (a chamada única dependia de `e.objetos`
+    que nunca é preenchido). Agora é concedida ao vencer objetivo
+    `assinatura` em `vence()`.
+  - `'chefao'` ("apaga a mão do desenhista na página 20") só era dada na
+    **página 25** (`faseAtual >= FASES.length`). Agora concedida quando
+    `def.chefao` ou a página final.
+  - `'notaS'` ("dentro do par S, sem morrer") ignorava mortes. A nota da
+    página continua só por tempo (design mantido), mas a **conquista**
+    agora exige `tentativas === 1` (sem morrer).
+- **Clone da Mão e invocações**: spawns criados pela mão da página 20
+  (clone e `'desenhando'`) passam a ter `invocado = true` (não inflam mais
+  `mortes`/`ondas()`), e o recado do clone agora descreve o efeito real
+  (apagar o clone tira 2 de tinta dela, em vez de prometer imunidade da mão
+  que não existe).
+- **Cruzada**: casa reservada imediatamente na coleta da letra (antes só no
+  `onfinish` 620 ms depois — duas letras iguais rápidas preenchiam a mesma
+  casa e travavam o preenchimento visual).
+
+## 0.23.2 (polimento visual de interfaces e HUD)
 
 ## 0.23.2 (polimento visual de interfaces e HUD)
 

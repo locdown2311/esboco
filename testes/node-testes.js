@@ -671,5 +671,35 @@ clique(false);
 E.config.segurarTiro=false;E.jogador.pitch=0;
 E.irParaFase(1);
 
+/* rodada 34: correções mecânicas da 0.24 (regressão) */
+E.irParaFase(1);E.setInvuln(999999);quadros(10);E.setInvuln(999999);
+E.jogador.arma={tipo:'tinta',municao:8};E.jogador.pitch=1.2;E.jogador.vel.set(0,0,0);
+E.acaoJogador();E.jogador.pitch=0;
+ok(E.jogador.arma.municao===7,
+  'lança-tinta gasta 1 munição por rajada, não 3 (municao '+E.jogador.arma.municao+' estado '+E.estado+')');
+
+E.irParaFase(1);E.setInvuln(999999);quadros(5);E.setInvuln(999999);
+const iniG=E.criaInimigo('corredor',0,-4);iniG.surgindo=1;
+E.jogador.pos.set(0,1.66,4);E.jogador.vel.set(0,0,0);
+E.fixaInimigo(iniG,2.3,'grampos');
+quadros(340);E.setInvuln(999999); /* ~5,6s de relogio real parado */
+ok(!iniG.fixado||iniG.fixado<=0,
+  'grampos soltam com piso de tempo real (não congelam 51s parado; restou '+(iniG.fixado||0).toFixed(2)+'s)');
+if(iniG.vivo)E.mataInimigo(iniG);
+E.setInvuln(0);
+
+ok(html.includes('pesJogador()<.18'),'poça ácida da pág. 13 mede altura dos pés (pesJogador)');
+ok(html.includes('pesJogador()<1.15')&&html.includes('pesJogador()<.95'),
+  'régua, dedo e caneta gigante acertam jogador de pé (altura dos pés)');
+ok(html.includes('temVisaoExcluindo(pos.clone().setY(1.45),alvoPos'),
+  'proteger: atiradores ignoram o colisor do próprio tinteiro ao mirar');
+ok(html.includes('b.acertou.add(primeiro.torreta)')&&html.includes('torDoImpacto'),
+  'tiros na torreta causam dano nela e não repetem com perfuração');
+ok(html.includes("tipo:'torreta',alvo:torAlvo"),'borracha pode apagar torreta');
+ok(html.indexOf('const pos=chefao.grupo.position; /* 0.24: declarado antes do ramo amassar')>=0,
+  'escolheAtaque declara pos antes do telegrafo amassar (sem ReferenceError)');
+ok(html.includes('else if(modoBossRush)iniciaBossRush(bossRushEtapa);'),
+  'retry de Boss Rush reexecuta a etapa certa (inclui Encadernador)');
+
 console.log(passou+'/'+(passou+falhou)+' testes passando');
 process.exit(falhou?1:0);

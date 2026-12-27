@@ -7510,7 +7510,7 @@ three/build/three.module.js:
    '0.5' -> '0.6' -> '0.7' e assim por diante.
    É este valor que aparece no menu principal (#menu-versao,
    logo abaixo do subtítulo), fora do HUD de combate. */
-const VERSAO_JOGO='0.23.2';
+const VERSAO_JOGO='0.24';
 const $=id=>document.getElementById(id);
 $('menu-versao').textContent='versão '+VERSAO_JOGO;
 const params=new URLSearchParams(location.search);
@@ -19137,6 +19137,7 @@ function encaixaLetraCruzada(letra,posicao3D){
   const indice=palavraCruzada.letras.findIndex((l,i)=>
     l===letra&&!palavraCruzada.preenchidas[i]);
   if(indice<0)return false;
+  palavraCruzada.preenchidas[indice]=true; /* reserva ja (evita duplicar letra igual em <620ms) */
   const celula=pcCelula(indice);
   if(!celula||config.reduzirMovimento){
     pcPreenche(indice,letra);return true;}
@@ -19376,7 +19377,7 @@ function fracaoObjetivo(){
   if(e.tipo==='assinatura')
     return clamp(e.progresso/Math.max(1,e.alvo),0,1);
   if(e.tipo==='sobreviver')
-    return clamp(1-e.restante/(e.def.tempo||1),0,1);
+    return clamp(1-e.restante/Math.max(1,e.alvo||e.def.tempo||1),0,1);
   if(e.tipo==='fugir'){
     const def=FASES[faseAtual-1];
     return clamp((def.inicio[1]-jogador.pos.z)/
@@ -19459,8 +19460,12 @@ function atualizaCartaoObjetivo(){
     let detalhe='';
     if(e.tipo==='coletar'||e.tipo==='ativar'||e.tipo==='assinatura')
       detalhe=' · '+e.progresso+'/'+e.alvo;
-    else if(e.tipo==='sobreviver')
-      detalhe=' · '+Math.ceil(e.restante)+'s';
+    else if(e.tipo==='sobreviver'){
+      /* mostra tempo nominal coerente com "sobrevive ... por Ns" (o tempo
+         de mundo corre mais devagar com o jogador parado, por design) */
+      const tNom=e.def.tempo&&e.alvo?e.restante*(e.def.tempo/e.alvo):e.restante;
+      detalhe=' · '+Math.ceil(tNom)+'s';
+    }
     else if(e.tipo==='proteger')
       detalhe=' · '+Math.ceil(e.progresso)+'%';
     else if(e.tipo==='limpar'&&totalInimigos>0&&totalInimigos<100)
@@ -20045,7 +20050,21 @@ function dobraPagina(){
     if(d<menorDist){menorDist=d;acompanhante=p;}});
   explosaoPapel(jogador.pos.clone(),30,0xf2eee2,2.8);
   jogador.pos.x=destino[0];jogador.pos.z=destino[1];
-  jogador.pos.y=Math.max(jogador.pos.y,ALTURA_OLHOS);
+  /* 0.24: chega assentado no chao/apoio do destino (nao flutua com Y do
+     ponto de partida) e sem cair dentro do corpo de um rabisco */
+  const supDobra=alturaSuperficie(destino[0],destino[1],jogador.pos.y+2);
+  jogador.pos.y=ALTURA_OLHOS+supDobra;
+  for(const ini of inimigos){
+    if(!ini.vivo)continue;
+    const dx=ini.grupo.position.x-destino[0],dz=ini.grupo.position.z-destino[1];
+    const d=Math.hypot(dx,dz);
+    if(d<1.25){
+      const ang=d>.02?Math.atan2(dz,dx):rand(0,Math.PI*2);
+      ini.grupo.position.x=destino[0]+Math.cos(ang)*1.45;
+      ini.grupo.position.z=destino[1]+Math.sin(ang)*1.45;
+      resolveCorpoCenario(ini,.12);
+    }
+  }
   jogador.vy=0;invulnTimer=Math.max(invulnTimer,.7);dobraCd=6;
   resolveColisao(jogador.pos,.42,0);
   if(acompanhante){
@@ -20077,7 +20096,7 @@ function atualizaObjetivos(dtg,dt){
   if(defAtual&&defAtual.pocaAcida&&estado==='jogando'){
     /* poça de refrigerante do esgoto dissolve papel: jogador e rabisco */
     const dentroPoca=(x,z)=>dentroPocaEsgoto(x,z,0);
-    if(dentroPoca(jogador.pos.x,jogador.pos.z)&&jogador.pos.y<.18&&
+    if(dentroPoca(jogador.pos.x,jogador.pos.z)&&pesJogador()<.18&&
        !jogador.morto){
       if(!estadoObjetivo.avisoPoca){
         estadoObjetivo.avisoPoca=true;
@@ -20271,7 +20290,8 @@ function atualizaObjetivos(dtg,dt){
             TIPOS_ATIRADORES.includes(ini.tipo);
           const alcanca=distJog>2.1&&(distObj<2.75||
             (atirador&&distObj<10.5&&
-             temVisao(pos.clone().setY(1.45),alvoPos)));
+             temVisaoExcluindo(pos.clone().setY(1.45),alvoPos,
+               e.tinteiroRefs?e.tinteiroRefs.colisor:null)));
           if(alcanca&&estado==='jogando'){
             const dano=distObj<2.75?7:5;
             e.progresso=Math.max(0,e.progresso-dano);
@@ -20305,7 +20325,8 @@ function atualizaObjetivos(dtg,dt){
       const atirador=estaArmado(ini)&&TIPOS_ATIRADORES.includes(ini.tipo);
       const podeBater=distObj<2.75;
       const podeAtirar=atirador&&distObj>=2.75&&distObj<10.5&&
-        temVisao(pos.clone().setY(1.45),alvoPos);
+        temVisaoExcluindo(pos.clone().setY(1.45),alvoPos,
+          e.tinteiroRefs?e.tinteiroRefs.colisor:null);
       if(podeBater||podeAtirar){
         ini.ataqueObjTel=.55;
         ini.ataqueObjCd=rand(1.7,2.7);
@@ -20588,8 +20609,9 @@ function danoChefao(n,critico){
   if(chefao.hp===5)recado(L('a tinta está acabando!','the ink is running out!'),true);
   if(chefao.hp<=4&&!chefao.clonou&&chefao.vivo){
     chefao.clonou=true;
-    criaInimigo('clone',clamp(jogador.pos.x+4,-6,6),clamp(jogador.pos.z-6,-7,4));
-    recado(L('ela desenhou VOCÊ. mata o clone pra machucar ela!','she drew YOU. kill the clone to hurt her!'),true);
+    const clMao=criaInimigo('clone',clamp(jogador.pos.x+4,-6,6),clamp(jogador.pos.z-6,-7,4));
+    clMao.invocado=true;
+    recado(L('ela desenhou VOCÊ! apaga o clone pra arrancar 2 de tinta dela!','she drew YOU! erase the clone to tear 2 ink off her!'),true);
   }
   atualizaHud();
   if(chefao.hp<=0)mataChefao();
@@ -20623,6 +20645,7 @@ function trocaFerramenta(ferramenta){
   if(chefao.reguaG)chefao.reguaG.visible=nome==='regua';
 }
 function escolheAtaque(){
+  const pos=chefao.grupo.position; /* 0.24: declarado antes do ramo amassar (TDZ) */
   const vivos=inimigos.filter(i=>i.vivo).length;
   const opcoes=['tinta','borracha','risco'];
   if(vivos<3)opcoes.push('desenha','desenha');
@@ -20639,7 +20662,6 @@ function escolheAtaque(){
     return;
   }
   const ataque=opcoes[Math.floor(Math.random()*opcoes.length)];
-  const pos=chefao.grupo.position;
   if(ataque==='desenha'){
     chefao.estadoBoss='desenhando';chefao.timer=1.05;trocaFerramenta(false);
     chefao.pontosSpawn=[0,1].map(()=>{
@@ -20790,7 +20812,7 @@ function atualizaChefao(dtg,dt){
     if(chefao.timer<=0){
       const tipos=chefao.hp<=5?['pistoleiro','escudeiro']
         :chefao.hp<=9?['granadeiro','escopeteiro']:['corredor','pistola'];
-      chefao.pontosSpawn.forEach((p,i)=>criaInimigo(tipos[i],p.x,p.z));
+      chefao.pontosSpawn.forEach((p,i)=>{const ini=criaInimigo(tipos[i],p.x,p.z);if(ini)ini.invocado=true;});
       somRasga();pairando();
     }
   }else if(chefao.estadoBoss==='tinta'){
@@ -20891,7 +20913,7 @@ function atualizaChefao(dtg,dt){
       const naFaixa=aoLongoX
         ?Math.abs(jogador.pos.z-chefao.faixaPos)<.95
         :Math.abs(jogador.pos.x-chefao.faixaPos)<.95;
-      if(naFaixa&&jogador.pos.y<1.5)morreJogador('chefao');
+      if(naFaixa&&pesJogador()<1.15)morreJogador('chefao'); /* 0.24: pés — de pé também leva, pular escapa */
       recado(L('a régua virou ponte. usa ela!',
         'the ruler became a bridge. use it!'));
       pairando();
@@ -20912,7 +20934,7 @@ function atualizaChefao(dtg,dt){
       tremidaCamera=Math.max(tremidaCamera,.55);
       const distEsmaga=Math.hypot(jogador.pos.x-chefao.circuloAlvo.x,
         jogador.pos.z-chefao.circuloAlvo.z);
-      if(distEsmaga<1.75&&jogador.pos.y<1.6)morreJogador('chefao');
+      if(distEsmaga<1.75&&pesJogador()<.95)morreJogador('chefao'); /* 0.24: pes — de pé tambem leva */
       /* palma apoia: dedos viram pilares e o pulso fica exposto */
       chefao.estadoBoss='palma';chefao.timer=6;
       chefao.pulsoExposto=true;
@@ -22358,11 +22380,25 @@ function levantaParedeDesenhada(){
          candidato.z<limitesAtual.zMin+.4||candidato.z>limitesAtual.zMax-.4)
         continue;
       if(pontoBloqueado(candidato))continue;
+      /* 0.24: parede tem 2,65m de largura — testa tambem as pontas e o
+         segmento de largura completa (antes so checava o centro e a parede
+         nascia atravessando móvel/parede lateral) */
+      const pEsq=candidato.clone().add(direita.clone().multiplyScalar(-1.28));
+      const pDir=candidato.clone().add(direita.clone().multiplyScalar(1.28));
+      pEsq.y=1.05;pDir.y=1.05;
+      if(pontoBloqueado(pEsq)||pontoBloqueado(pDir))continue;
+      if(segmentoColisor(candidato.clone(),pEsq.clone())||
+         segmentoColisor(candidato.clone(),pDir.clone()))continue;
       if(segmentoBloqueado(jogador.pos.clone().setY(1.1),
          candidato.clone().setY(1.1)))continue;
-      if(inimigos.some(ini=>ini.vivo&&
-         Math.hypot(ini.grupo.position.x-candidato.x,
-           ini.grupo.position.z-candidato.z)<1.25))continue;
+      /* inimigo nao pode nascer encostado dentro da parede em nenhum ponto dela */
+      const segLen=pEsq.distanceTo(pDir)||1;
+      if(inimigos.some(ini=>{
+        if(!ini.vivo)return false;
+        const p=ini.grupo.position;
+        const t=clamp(((p.x-pEsq.x)*(pDir.x-pEsq.x)+(p.z-pEsq.z)*(pDir.z-pEsq.z))/(segLen*segLen),0,1);
+        const cx=pEsq.x+(pDir.x-pEsq.x)*t,cz=pEsq.z+(pDir.z-pEsq.z)*t;
+        return Math.hypot(p.x-cx,p.z-cz)<.85;}))continue;
       centro=candidato;break;
     }
     if(centro)break;
@@ -23220,7 +23256,7 @@ function atualizaCenarioDinamico(dtg){
           for(let i=0;i<d.rastro.length;i++)
             d.rastro[i].visible=i<visiveis;
           if(estado==='jogando'&&!contagemAtiva()&&!jogador.morto&&
-             invulnTimer<=0&&jogador.pos.y<1.3&&
+             invulnTimer<=0&&pesJogador()<.95&&
              Math.hypot(jogador.pos.x-p.x,jogador.pos.z-p.z)<.62){
             recado(L('a ponta da caneta te riscou!',
               'the pen tip crossed you out!'),true,'perigo');
@@ -24709,8 +24745,10 @@ function golpeCorpoACorpo(alcance,dano,arco,fonte,opcoes){
       if(!tor.vivo)continue;
       const paraTor=tor.grupo.position.clone().add(new THREE.Vector3(0,.85,0))
         .sub(jogador.pos);
+      const alvoTor=tor.grupo.position.clone().add(new THREE.Vector3(0,.85,0));
       if(paraTor.length()<alcance+.55&&
-         paraTor.normalize().dot(dir)>arco){
+         paraTor.normalize().dot(dir)>arco&&
+         !segmentoBloqueado(jogador.pos.clone().setY(jogador.pos.y-.15),alvoTor)){
         danoTorreta(tor,dano,tor.grupo.position.clone()
           .add(new THREE.Vector3(0,.9,0)));
         return {acertou:true,parte:'torreta',
@@ -25233,7 +25271,8 @@ function acaoJogador(){
       d.y+=rand(-.06,.06)*fatorDispersao;
       d.z+=rand(-.09,.09)*fatorDispersao;
       dispara(origem.clone(),d.normalize(),26,true,{dano:1,fonte:'tinta',danoMembro:.9});}
-    a.municao=Math.max(0,a.municao-2);
+    /* 0.24: a municao ja descontou 1 acima (a.municao--) — antes subtraia
+       mais 2 aqui (3 por tiro), desperdicando 2/3 da carga da lanca-tinta */
   }else if(a.tipo==='minigun'){
     somMinigunTiro();recuo=.34;tempoSemSMG=0;
     calorMinigun=Math.min(1,calorMinigun+.019);
@@ -25585,6 +25624,8 @@ function pontoApagamento(ap){
     return ap.alvo.mesh.position.clone();
   if(ap.tipo==='chefao'&&chefao)
     return chefao.grupo.position.clone();
+  if(ap.tipo==='torreta'&&ap.alvo)
+    return ap.alvo.grupo.position.clone().add(new THREE.Vector3(0,.8,0));
   return ap.ponto.clone();
 }
 let borrachaRivalCd=0;
@@ -25613,6 +25654,12 @@ function iniciaApagamento(ap){
     ap.alvo.apagando=true;
     ap.materiais=preparaDesbotamento(ap.alvo.grupo);
   }
+  if(ap.tipo==='torreta'&&ap.alvo){
+    ap.materiais=preparaDesbotamento(ap.alvo.grupo);
+  }
+  if(ap.tipo==='bala'){
+    ap._velOriginais=(ap.ameacas||[]).map(b=>({b, v:b.vel.clone()}));
+  }
   if(ap.tipo==='parede'&&ap.colisor){
     ap.materiais=[];
     [ap.colisor.meshApagavel,...(ap.colisor.marcasApagavel||[])]
@@ -25635,7 +25682,13 @@ function cancelaApagamento(motivo){
   const ap=apagamento;if(!ap)return;
   const progresso=clamp((ap.t/ap.dur-.18)/.7,0,1);
   restauraDesbotamento(ap);
-  if(ap.tipo==='bala')(ap.ameacas||[]).forEach(b=>{b.apagando=false;});
+  if(ap.tipo==='bala'){
+    (ap.ameacas||[]).forEach(b=>{b.apagando=false;});
+    /* 0.24: se cancelar cedo e a carga for devolvida, nao deixa a bala
+       inimiga permanentemente mais lenta de graca */
+    if(ap._velOriginais)for(const par of ap._velOriginais)
+      if(par.b.apagando===false&&balas.includes(par.b))par.b.vel.copy(par.v);
+  }
   if(apagadorMesh)apagadorMesh.visible=false;
   apagamento=null;
   /* saiu do alcance antes de firmar: custo volta, sem punição */
@@ -25691,12 +25744,22 @@ function concluiApagamento(ap){
     chefao.faixa.visible=false;chefao.aneis.forEach(a=>a.visible=false);
     trocaFerramenta(false);danoChefao(1,false);
     recado(L('você apagou o ataque dela!','you erased her attack!'));
+  }else if(ap.tipo==='torreta'){
+    removeTorreta(ap.alvo,true);
+    somApaga();
+    recado(L('torreta apagada.','turret erased.'),true);
   }else if(ap.tipo==='mancha'){
     const limpas=limpaManchasPerto(ponto,2.3);
     somApaga();
     recado(limpas?'mancha apagada: folha limpa (sem gastar carga).':
       'a folha já estava limpa aí.');
   }
+  /* 0.24: bonus de tinta da borracha-rosa so paga quando o alvo e
+     realmente apagado (antes pagava no inicio e o cancelamento com
+     reembolso deixava a tinta — farm infinito). */
+  if(ap.cargaGasta&&equipadoHoras('borracha')==='borracha-rosa'&&
+     ['inimigo','bala','mini','chefao','torreta'].includes(ap.tipo))
+    ganhaTinta(10,ponto,true);
   /* esfregar também limpa a tinta do entorno */
   if(ap.tipo!=='mancha')limpaManchasPerto(ponto,2.4);
   atualizaHud();
@@ -25712,6 +25775,7 @@ function atualizaApagamento(dt){
   if(((ap.tipo==='inimigo'||ap.tipo==='mini')&&!ap.alvo.vivo)||
      (ap.tipo==='bala'&&!(ap.ameacas||[]).some(b=>balas.includes(b)))||
      (ap.tipo==='chefao'&&(!chefao||!chefao.vivo))||
+     (ap.tipo==='torreta'&&(!ap.alvo||!ap.alvo.vivo))||
      dist>26){
     cancelaApagamento('o alvo saiu do alcance da borracha.');
     return;
@@ -25812,10 +25876,22 @@ function usaBorracha(){
     if(dist>=20){longe=true;continue;}
     if(!temVisao(jogador.pos,centro)){bloqueado=true;continue;}
     if(dot>melhor){melhor=dot;alvo=ini;}}
+  /* 0.24: torretas tambem sao apagaveis (como promete DICAS_MORTE.engenheiro) */
+  let torAlvo=null,melhorTor=-2;
+  for(const tor of torretas){
+    if(!tor.vivo)continue;
+    const centro=tor.grupo.position.clone().add(new THREE.Vector3(0,.8,0));
+    const para=centro.clone().sub(jogador.pos),dist=para.length();
+    if(dist>18)continue;
+    const dot=para.normalize().dot(dir);
+    if(dot<.9||dot<=melhorTor)continue;
+    if(!temVisaoExcluindo(jogador.pos,centro,tor.colisor))continue;
+    melhorTor=dot;torAlvo=tor;
+  }
   const balaPerto=ameacas.some(b=>b.mesh.position.distanceTo(jogador.pos)<4);
   const miraChefao=chefao&&chefao.vivo&&
     chefao.grupo.position.clone().sub(jogador.pos).normalize().dot(dir)>.9;
-  if(!alvo&&!ameacas.length&&!miraChefao){
+  if(!alvo&&!ameacas.length&&!miraChefao&&!torAlvo){
     /* sem alvo de combate: a borracha limpa mancha de tinta na mira,
        de graça (é só esfregar o papel), com cooldown curto */
     let manchaAlvo=null,melhorMancha=-2;
@@ -25849,8 +25925,6 @@ function usaBorracha(){
   if(typeof teleEconomia==='function')
     teleEconomia(t=>{t.borrachasUsadas++;});
   registraEventoHoras('borracha',1);
-  if(equipadoHoras('borracha')==='borracha-rosa')
-    ganhaTinta(10,null,true);
   const b=$('borracha');b.classList.remove('apagando','poder');void b.offsetWidth;
   b.classList.add('poder');
   if(ameacas.length&&(!alvo||balaPerto)){
@@ -25862,6 +25936,8 @@ function usaBorracha(){
     iniciaApagamento({tipo:'mini',alvo,dur:.75,cargaGasta:true});
   }else if(alvo){
     iniciaApagamento({tipo:'inimigo',alvo,dur:.9,cargaGasta:true});
+  }else if(torAlvo){
+    iniciaApagamento({tipo:'torreta',alvo:torAlvo,dur:.65,cargaGasta:true});
   }else{
     iniciaApagamento({tipo:'chefao',dur:.8,cargaGasta:true});
   }
@@ -25942,6 +26018,7 @@ function voltaDaMorte(){
   else if(arenaAtiva==='custom')jogaArenaCustom();
   else if(modoInfinito)iniciaInfinito(sementeDiaria,
     infinitoFrenetico?'frenetico':'classico',seedEhDiaria);
+  else if(modoBossRush)iniciaBossRush(bossRushEtapa); /* 0.24: remonta a etapa correta (antes Encadernador voltava p/ pág.19 inteira) */
   else{reinicia();estado='jogando';}
   $('tela-fim').classList.add('escondida');
   $('dano').style.opacity=0;
@@ -28094,6 +28171,15 @@ function vence(){
   if(ngPlusAtivo)return venceNGPlus();
   if(vencePacoteNovo())return;
   estado='venceu';escondeCartaoPagina();conquista('primeira');
+  /* 0.24: conquistas com objetivo correto — 'assinatura' (requisito: apaga
+     a turma antes de a caneta terminar) nunca era dada pois os traços de
+     e.objetos nao sao usados; 'chefao' ("na pagina 20") so era dada na 25 */
+  const defVence=FASES[faseAtual-1];
+  if(defVence){
+    if(defVence.objetivo&&defVence.objetivo.tipo==='assinatura')
+      conquista('assinatura');
+    if(defVence.chefao||faseAtual>=FASES.length)conquista('chefao');
+  }
   viraPagina(true);mostraFlipbook();
   splits[faseAtual]=tempoFase;atualizaSplitsSpeedrun();
   if(!modoInfinito&&!modoTreino&&!modoBossRush&&campanhaLegitima&&
@@ -28176,7 +28262,11 @@ function vence(){
     try{localStorage.setItem('esboco-ngplus','1');}catch(e){}
     salvaCampanha(FASES.length+1);
   }else salvaCampanha(faseAtual+1);
-  if(notaDaPagina(tempoMundo,tentativas,FASES[faseAtual-1])==='S')conquista('notaS');
+  /* 0.24: texto do requisito de notaS diz "dentro do par S, sem morrer";
+     notaDaPagina continua so por tempo (design), mas a conquista exige
+     nao ter morrido na tentativa (tentativas===1) */
+  if(notaDaPagina(tempoMundo,tentativas,FASES[faseAtual-1])==='S'&&tentativas===1)
+    conquista('notaS');
   const ultima=faseAtual>=FASES.length&&!modoBossRush&&!modoSpeedrun&&!modoDemo;
   $('fim-titulo').innerHTML=ultima
     ?L('CADERNO <span class="marca">FECHADO</span>',
@@ -28818,7 +28908,8 @@ function reinicia(novaFase,defCustom){
   if(!def.infinito&&!defCustom)ondas();
   if(def.chefao)criaChefao();
   iniciaObjetivo(def);
-  if(modoBossRush&&bossRushEtapa===0&&def.encadernadorRush&&!defCustom)
+  if(modoBossRush&&ETAPAS_BOSS_RUSH[bossRushEtapa]&&
+     ETAPAS_BOSS_RUSH[bossRushEtapa].encadernador&&!defCustom)
     preparaEtapaEncadernador();
   preparaPaginaNova(def,defCustom);
   /* otimiza por último: objetivo (geradores do estacionamento,
@@ -29013,7 +29104,11 @@ function atualizaInimigos(dtg,dt){
       }
     }
     if(ini.fixado>0){
-      ini.fixado-=dtg;ini.vel.set(0,0,0);ini.miraTempo=0;ini.tiroExtra=0;
+      /* 0.24: piso de tempo real (mesma logica do atordoado) — antes em
+         dtg o grampo de 2,3s durava ~51s reais com o jogador parado */
+      const dtFix=Math.max(dtg,dt*.6);
+      ini.fixado-=dtFix;ini.vel.set(0,0,0);ini.miraTempo=0;ini.tiroExtra=0;
+      if(ini.atordoado>0)ini.atordoado=Math.max(0,ini.atordoado-Math.max(dtg,dt*.75));
       ini.rajadaRestante=0;ini.mira.material.opacity=0;
       if(ini.grampoMesh){
         ini.grampoMesh.position.copy(ini.grupo.position);
@@ -30548,7 +30643,14 @@ function atualizaBalas(dtg){
       const impacto=segmentoColisorExcluindo(inicio,fim,
         (b.ignoraColisor&&b.ignoraPonto&&
          inicio.distanceTo(b.ignoraPonto)<.85)?b.ignoraColisor:null);
-      if(impacto)candidatos.push({tipo:'parede',nota:impacto.t*comprimento,
+      const torDoImpacto=impacto&&impacto.colisor&&impacto.colisor.torretaRef;
+      if(impacto&&b.doJogador&&torDoImpacto&&torDoImpacto.vivo&&!b.acertou.has(torDoImpacto)){
+        /* 0.24: o colisor solido da torreta e o corpo dela — antes a bala
+           batia nele como 'parede' inquebravel e nunca alcancava o ramo
+           'torreta' (que ficava atras da face do caixote). */
+        candidatos.push({tipo:'torreta',nota:impacto.t*comprimento,
+          torreta:torDoImpacto,ponto:impacto.ponto});
+      }else if(impacto)candidatos.push({tipo:'parede',nota:impacto.t*comprimento,
         impacto});
       const impactoLimite=segmentoLimites(inicio,fim);
       if(impactoLimite)candidatos.push({tipo:'limite',
@@ -30569,7 +30671,7 @@ function atualizaBalas(dtg){
           if(hit)candidatos.push({tipo:'chefao',nota:hit.nota,hit});
         }
         for(const tor of torretas){
-          if(!tor.vivo)continue;
+          if(!tor.vivo||b.acertou.has(tor))continue;
           const centroTor=tor.grupo.position.clone();centroTor.y=.85;
           const rTor=parametrosSegmentos(inicio,fim,centroTor,centroTor);
           if(rTor.dist<.52)candidatos.push({tipo:'torreta',
@@ -30724,8 +30826,13 @@ function atualizaBalas(dtg){
       if(primeiro.tipo==='torreta'){
         respingoChao(primeiro.ponto,b.vel,COR.caneta,
           {avanco:.35,tamanho:.42,vida:42,chance:.8});
+        b.acertou.add(primeiro.torreta); /* sem multi-hit da mesma bala perfurante/ricochete */
         danoTorreta(primeiro.torreta,b.dano,primeiro.ponto);
         if(b.perfura>0){b.perfura--;
+          /* ignora o proprio caixote da torreta ja perfurado para nao bater
+             nele de novo nas proximas iteracoes/frames */
+          b.ignoraColisor=primeiro.torreta.colisor||null;
+          b.ignoraPonto=primeiro.ponto.clone();
           inicio=primeiro.ponto.clone()
             .add(b.vel.clone().normalize().multiplyScalar(.06));
           continue;}
@@ -30963,6 +31070,13 @@ function explodeGranada(pos){
   }
   if(chefao&&chefao.vivo&&chefao.grupo.position.distanceTo(pos)<4.2)
     danoChefao(2,false);
+  for(const tor of [...torretas]){ /* 0.24: granada de borracha tambem desmonta torretas */
+    if(!tor.vivo)continue;
+    if(tor.grupo.position.distanceTo(pos)<3.4&&
+       temVisaoExcluindo(pos.clone().add(new THREE.Vector3(0,.5,0)),
+         tor.grupo.position.clone().setY(.9),tor.colisor))
+      danoTorreta(tor,4,pos);
+  }
   recado(L('granada de borracha apagou a área!','eraser grenade wiped the area!'));
 }
 /* ===== armadilha = mina triangular de tinta =====
@@ -32982,7 +33096,7 @@ function laco(agora){
         pad.buttons[4].pressed&&pad.buttons[5].pressed&&
         (apertou(4)||apertou(5));
       if(comboDesenho)abreTablet();
-      if(!comboDesenho&&apertou(4)&&dashCd<=0){dashCd=1.6*run.dashMult*(estiloAtualHoras().id==='grafite'?.82:1);dashTempo=.16;animaMao('dash',.4);somDash();poeiraNosPes(7,1.5);
+      if(!comboDesenho&&apertou(4)&&dashCd<=0&&!contagemAtiva()){dashCd=1.6*run.dashMult*(estiloAtualHoras().id==='grafite'?.82:1);dashTempo=.16;animaMao('dash',.4);somDash();poeiraNosPes(7,1.5);
         agacharAlternado=false;agacharToque=false;
     if(run.dashInvuln)invulnTimer=Math.max(invulnTimer,.3+(run.dashInvulnExtra||0));}
       if(!comboDesenho&&apertou(5)&&!contagem.ativa&&jogador.noChao){
@@ -34712,7 +34826,7 @@ function ligaToque(){
   ligaBtn('btn-borracha-t',()=>usaBorracha());
   ligaBtn('btn-desenhar-t',()=>abreTablet());
   ligaBtn('btn-pausa-t',()=>alternaPausa());
-  ligaBtn('btn-dash-t',()=>{if(estado==='jogando'&&dashCd<=0){
+  ligaBtn('btn-dash-t',()=>{if(estado==='jogando'&&dashCd<=0&&!contagemAtiva()){
     dashCd=1.6*run.dashMult*(estiloAtualHoras().id==='grafite'?.82:1);dashTempo=.16;animaMao('dash',.4);somDash();poeiraNosPes(7,1.5);
     if(run.dashInvuln)invulnTimer=Math.max(invulnTimer,.3+(run.dashInvulnExtra||0));ruido(.14,1800,.22);}});
   ligaBtn('btn-arremessar-t',()=>arremessaArma());
@@ -35134,8 +35248,41 @@ function atualizaChefeNovo(dtg){
     verificaVitoria();
     return;
   }
-  if(estado!=='jogando'||ini.surgindo<1||ini.atordoado>0)return;
+  if(estado!=='jogando'||ini.surgindo<1)return;
   const c=ini.chefe,def=ini.defChefe;
+  /* 0.24: canais e efeitos agendados correm em tempo de MUNDO (dtg) aqui
+     dentro — antes usavam setTimeout de parede e danavam o tinteiro na
+     pausa, com CONGELA ativo e mesmo com o chefe atordoado */
+  if(ini.atordoado>0){
+    if(c.canal>0){c.canal=0;c.interrompido=1.2;}
+    if(c.acoes&&c.acoes.length)c.acoes.length=0;
+    return;
+  }
+  if(c.acoes&&c.acoes.length){
+    const rest=[];
+    for(const a of c.acoes){
+      a.t-=dtg;
+      if(a.t<=0){try{a.fn();}catch(e){}}
+      else rest.push(a);
+    }
+    c.acoes=rest;
+  }
+  if(c.canal>0){
+    c.canal-=dtg;
+    if(c.canal<=0){
+      c.canal=0;
+      if(def.id==='revisora')danoTinteiroDefesa();
+    }
+  }
+  /* Revisora indo ate o tinteiro: impulso continuo (antes era um toque
+     unico a cada 4,4s que o lerp de velocidade dissolvia em 0,3s) */
+  if(def.id==='revisora'&&tinteiroDefesa&&c.indoTinta>0){
+    c.indoTinta-=dtg;
+    const tx=tinteiroDefesa.x-ini.grupo.position.x,
+      tz=tinteiroDefesa.z-ini.grupo.position.z,
+      td=Math.hypot(tx,tz)||1;
+    if(td>2.3){ini.vel.x+=tx/td*dtg*8;ini.vel.z+=tz/td*dtg*8;}
+  }
   const frac=ini.vida/ini.vidaMax;
   const novaFase=frac<=.33?3:frac<=.66?2:1;
   if(novaFase>c.fase){
@@ -35181,9 +35328,10 @@ function atualizaChefeNovo(dtg){
       anelTelegrafo(parede.grupo.position.clone(),1.7,.9);
       recado(L('a Revisora está apagando tua parede!',
         'the Reviser is erasing your wall!'),true,'perigo');
-      setTimeout(()=>{if(paredesDesenhadas.includes(parede)){
+      c.acoes=c.acoes||[];
+      c.acoes.push({t:.9,fn:()=>{if(paredesDesenhadas.includes(parede)){
         explosaoPapel(parede.grupo.position.clone(),24,0xf2eee2,2);
-        removeParedeDesenhada(parede);somApaga();}},900);
+        removeParedeDesenhada(parede);somApaga();}}});
     }else if(tracosSolidos.length){
       const traco=tracosSolidos[0];
       recado(L('a Revisora apagou teu traço sólido!',
@@ -35197,7 +35345,7 @@ function atualizaChefeNovo(dtg){
         anelTelegrafo(new THREE.Vector3(tinteiroDefesa.x,.05,
           tinteiroDefesa.z),1.5,1.4);
       }else{
-        /* anda até o tinteiro (grounded, sem teleporte) */
+        c.indoTinta=1.6;
         ini.vel.x+=(tinteiroDefesa.x-pos.x)*.9;
         ini.vel.z+=(tinteiroDefesa.z-pos.z)*.9;
         recado(L('a Revisora vai pro tinteiro!',
@@ -35229,16 +35377,16 @@ function atualizaChefeNovo(dtg){
     const ang=rand(0,6.28),sx=pos.x+Math.cos(ang)*2.6,
       sz=pos.z+Math.sin(ang)*2.6;
     anelTelegrafo(new THREE.Vector3(sx,.05,sz),1.1,1.5);
-    setTimeout(()=>{
-      if(!ini.vivo||chefeSemBraco(ini)||estado!=='jogando')return;
+    c.acoes=c.acoes||[];
+    c.acoes.push({t:1.5,fn:()=>{
+      if(!ini.vivo||chefeSemBraco(ini))return;
       const tipo=['corredor','pistola','corretor'][c.invocados%3];
       const novo=criaInimigo(tipo,
         clamp(sx,-limitesAtual.x+1,limitesAtual.x-1),
         clamp(sz,limitesAtual.zMin+1,limitesAtual.zMax-1));
       novo.invocado=true;novo.dono=ini;c.invocados++;
-      /* invocado não infla o total da página, mas conta se morrer */
       explosaoPapel(novo.grupo.position.clone().setY(1),18,0xc8101e,2);
-    },1500);
+    }});
     if(c.fase>=2&&Math.random()<.6){
       /* obstáculo desenhado em tempo real: caixa de papel assentada */
       const ox=clamp(pos.x+rand(-4,4),-limitesAtual.x+1.2,limitesAtual.x-1.2);
@@ -35266,14 +35414,15 @@ function atualizaChefeNovo(dtg){
         'the Rival is drawing you: tear off the pen arm!'),true,'perigo');
       legenda('Rival desenhando clone');
       anelTelegrafo(new THREE.Vector3(sx,.05,sz),1.1,1.4);
-      setTimeout(()=>{
-        if(!ini.vivo||chefeSemBraco(ini)||estado!=='jogando')return;
+      c.acoes=c.acoes||[];
+      c.acoes.push({t:1.4,fn:()=>{
+        if(!ini.vivo||chefeSemBraco(ini))return;
         const novo=criaInimigo('clone',
           clamp(sx,-limitesAtual.x+1,limitesAtual.x-1),
           clamp(sz,limitesAtual.zMin+1,limitesAtual.zMax-1));
         novo.invocado=true;novo.dono=ini;
         explosaoPapel(novo.grupo.position.clone().setY(1),18,0xc8101e,2);
-      },1400);
+      }});
     }else if(acao===1&&tracosSolidos.length){
       const traco=tracosSolidos[0];
       recado(L('o Rival riscou teu traço sólido!',
@@ -35309,14 +35458,7 @@ function atualizaChefeNovo(dtg){
       'the Guillotine will cut the lane: jump or leave!'),true,'perigo');
     legenda('lâmina da Guilhotina');ruido(.25,2600,.25,'highpass');
   }
-  if(c.canal>0){
-    const canalAtual=c.canal;
-    setTimeout(()=>{
-      if(!ini.vivo||c.canal!==canalAtual)return;
-      c.canal=0;
-      if(def.id==='revisora')danoTinteiroDefesa();
-    },canalAtual*1000);
-  }
+  /* canal concluido e processado acima via dtg (sem setTimeout duplicado) */
 }
 /* ---------- Corretor: risca o traço sólido e força rota nova ---------- */
 function equipaCorretor(ini){
@@ -37681,7 +37823,7 @@ document.addEventListener('keydown',e=>{
     if(estado==='jogando'||estado==='menu'){
       irParaFase(parseInt(e.code.slice(-1),10));estado='jogando';}
     return;}
-  if(e.code===teclaDe('dash')&&estado==='jogando'&&dashCd<=0){
+  if(e.code===teclaDe('dash')&&estado==='jogando'&&dashCd<=0&&!contagemAtiva()){
     dashCd=1.6*run.dashMult*(estiloAtualHoras().id==='grafite'?.82:1);dashTempo=.16;animaMao('dash',.4);somDash();poeiraNosPes(7,1.5);
     agacharAlternado=false;agacharToque=false;
     if(run.dashInvuln)invulnTimer=Math.max(invulnTimer,.3+(run.dashInvulnExtra||0));ruido(.14,1800,.22);
