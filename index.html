@@ -37209,8 +37209,10 @@ function atualizaMenu(){
   if(salva){
     const cont=document.createElement('button');
     cont.id='menu-jogar';
-    cont.textContent='▶ '+L('continuar: página ','continue: page ')+
-      salva.pagina+' · '+nomePagina(FASES[salva.pagina-1]);
+    cont.textContent=menuRetomada
+      ?'▶ '+L('continuar partida','resume game')
+      :'▶ '+L('continuar: página ','continue: page ')+
+        salva.pagina+' · '+nomePagina(FASES[salva.pagina-1]);
     cont.addEventListener('click',e=>{e.stopPropagation();
       iniciaAudio();tutorialForcado=false;
       /* se já havia uma partida em andamento interrompida (perda do
@@ -37223,9 +37225,15 @@ function atualizaMenu(){
   }else{
     const jogar=document.createElement('button');
     jogar.id='menu-jogar';
-    jogar.textContent='▶ '+L('jogar','play');
+    jogar.textContent=menuRetomada
+      ?'▶ '+L('continuar partida','resume game')
+      :'▶ '+L('jogar','play');
     jogar.addEventListener('click',e=>{e.stopPropagation();
-      iniciaAudio();limpaTutorial();novaCorrida();irParaFase(1,true);
+      iniciaAudio();tutorialForcado=false;
+      /* 0.24: retomada apos Esc sem save (pagina 1, estande, infinito):
+         continua a partida em andamento em vez de novaCorrida() */
+      if(menuRetomada){menuRetomada=false;entra();return;}
+      limpaTutorial();novaCorrida();irParaFase(1,true);
       estado='jogando';entraNoJogo();});
     principal.appendChild(jogar);
   }
@@ -37848,6 +37856,9 @@ document.addEventListener('keydown',e=>{
   if(e.code===teclaDe('desenhar')){
     if(estado==='desenhando')fechaTablet(true);else abreTablet();return;}
   if(e.code==='Escape'&&estado==='desenhando'){fechaTablet(true);return;}
+  /* 0.24: Esc tambem fecha o painel de pausa (P) retomando a partida,
+     como faz o botao 'continuar' */
+  if(e.code==='Escape'&&estado==='pausado'){e.preventDefault();fechaPausa(true);return;}
   if(e.code==='Escape'&&typeof configDoMenu!=='undefined'&&configDoMenu){
     fechaPausa(false);return;
   }

@@ -65,6 +65,22 @@ deixam o `atordoado` correr — solta em poucos segundos reais (testado em
 runtime e na suíte Node com ~5,6 s de relógio).
 
 ### Objetivos, chefes e progressão
+- **Retomar do pause (correção verificada com clique/teclas reais no navegador)**:
+  - O retomar pelo painel de pausa (`P` → botão `continuar`, que chama
+    `fechaPausa(true)`) **já funcionava** (abre pausa congelando o mundo,
+    clique retoma `estado = 'jogando'` e o jogador se move de novo).
+  - Corrigidos dois furos no retomar pelo **`Esc`**:
+    1. Com o painel de pausa aberto, apertar `Esc` não fazia nada (ficava
+       preso em `pausado`). Agora `Escape` com `estado === 'pausado'` chama
+       `fechaPausa(true)` e retoma a partida.
+    2. Ao apertar `Esc` jogando (vai para a tela inicial com `menuRetomada =
+       true`), se não houvesse save de campanha em página ≥ 2 — ou seja,
+       **na página 1, no estande, no infinito ou em folhas extras** — o
+       botão azul principal continuava escrito `'▶ jogar'` e o click
+       chamava `novaCorrida()`, **reiniciando a corrida do zero e apagando
+       a partida em andamento**. Agora esse botão mostra `'▶ continuar
+       partida'` e usa o mesmo caminho de retomada (`entra()` com guarda
+       `menuRetomada`), preservando posição e progresso.
 - **Parede do V (V)**: nascia com as pontas (2,65 m de largura) atravessando
   móveis/paredes laterais porque só o centro era checado. Agora valida as
   pontas e o segmento completo contra colisores, e checa distância dos

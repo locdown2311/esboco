@@ -701,5 +701,21 @@ ok(html.indexOf('const pos=chefao.grupo.position; /* 0.24: declarado antes do ra
 ok(html.includes('else if(modoBossRush)iniciaBossRush(bossRushEtapa);'),
   'retry de Boss Rush reexecuta a etapa certa (inclui Encadernador)');
 
+/* retomar do pause: botão continuar do painel e Esc */
+E.irParaFase(1);E.setInvuln(999999);quadros(5);E.setInvuln(999999);
+E.alternaPausa();
+ok(E.estado==='pausado'&&!documentStub.getElementById('pausa').classList.contains('escondida'),
+  'P/alternaPausa abre o painel de pausa');
+E.alternaPausa(); /* mesmo caminho fechaPausa(true) do botão continuar */
+ok(E.estado==='jogando'&&documentStub.getElementById('pausa').classList.contains('escondida')&&
+  html.includes("$('btn-continuar').addEventListener('click',()=>fechaPausa(true));"),
+  'botão continuar do painel retoma a partida (fechaPausa(true))');
+E.alternaPausa();
+(ouvintes.keydown||[]).forEach(fn=>fn({code:'Escape',preventDefault(){}}));
+ok(E.estado==='jogando'&&documentStub.getElementById('pausa').classList.contains('escondida'),
+  'Escape com o painel de pausa aberto retoma a partida');
+ok(html.includes("if(menuRetomada){menuRetomada=false;entra();return;}"),
+  'botão principal retoma partida interrompida (menuRetomada) em vez de reiniciar a corrida');
+
 console.log(passou+'/'+(passou+falhou)+' testes passando');
 process.exit(falhou?1:0);
